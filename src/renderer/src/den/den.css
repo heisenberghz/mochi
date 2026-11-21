@@ -1372,9 +1372,30 @@ input:focus-visible {
     --track: #332b24;
     --switch-track: #4a3e34;
     --switch-edge: #9c8a77;
+    /* The stat tiles ride their own token, and it must turn with the room —
+       the light cream tile left glowing with unreadable light digits. */
+    --stat-tile: #332b24;
+    /* Native controls (select arrows, scrollbars, autofill) follow the
+       dusk palette too — without this they render light-on-dark. */
+    color-scheme: dark;
     background:
       radial-gradient(1200px 600px at 85% -10%, #2a241d 0%, rgba(42, 36, 29, 0) 60%),
       var(--paper);
+  }
+
+  /* The three field types carry a literal cream fill in their base rules,
+     so retuning tokens alone leaves light boxes with light text. Raise
+     them with the dark track tone instead; the ink text then reads. */
+  .den-root:not(.high-contrast) :is(.text-input, .select-input, .number-input) {
+    background: var(--track);
+  }
+
+  .den-root:not(.high-contrast) :is(.text-input, .number-input)::placeholder {
+    color: var(--muted);
+  }
+
+  .den-root:not(.high-contrast) .number-input.has-issue {
+    background: var(--card);
   }
 
   .den-root:not(.high-contrast) .den-sidebar {
