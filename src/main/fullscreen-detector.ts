@@ -9,17 +9,15 @@
  * whole display is fullscreen, while shell chrome and normal framed windows
  * are not.
  *
- * The bindings are built lazily, and if the bridge cannot be loaded the
- * detector answers null, leaving the caller to fall back to the old check.
+ * The Windows questions live in `win32.ts`, shared with the other features
+ * that need them. This file keeps only the rule, which is pure and testable.
  */
-import koffi from 'koffi';
-
-interface MonitorRect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
+import {
+  foregroundWindow,
+  foregroundWindowInfo,
+  win32Available,
+  type Win32Rect,
+} from './win32';
 
 interface WindowStyle {
   /** Bitfield from GWL_STYLE. */
@@ -29,12 +27,8 @@ interface WindowStyle {
   /** The window's registered class name. */
   className: string;
   /** The window's rectangle, in physical pixels. */
-  rect: MonitorRect;
+  rect: Win32Rect;
 }
-
-const GWL_STYLE = -16;
-const GWL_EXSTYLE = -20;
-const MONITOR_DEFAULTTONEAREST = 2;
 
 /** A window with a caption has a title bar — a maximized app, not a game. */
 const WS_CAPTION = 0x00c00000;
@@ -59,7 +53,7 @@ const SHELL_CLASS_NAMES = new Set([
  * A fullscreen window is frameless (no title bar), not a tool window, not
  * shell furniture, and covers the bounds of the display it sits on.
  */
-export function looksLikeFullScreen(win: WindowStyle, monitor: MonitorRect): boolean {
+export function looksLikeFullScreen(win: WindowStyle, monitor: Win32Rect): boolean {
   if (win.style & WS_CAPTION) return false;
   if (win.exStyle & WS_EX_TOOLWINDOW) return false;
   if (SHELL_CLASS_NAMES.has(win.className)) return false;
@@ -72,87 +66,27 @@ export function looksLikeFullScreen(win: WindowStyle, monitor: MonitorRect): boo
 }
 
 /**
- * Ask Windows about whichever window is in front right now, or null when the
- * raw bindings could not be built in this environment.
+ * Ask Windows about whichever window is in front right now.
+ *
+ * Null means the bridge itself is unavailable, so the caller can fall back to
+ * the old size-based check. A window that cannot be measured is simply not
+ * treated as fullscreen.
  */
 export function isRealFullScreen(): boolean | null {
-  const user32 = loadBindings();
-  if (!user32) return null;
-
-  const hwnd = user32.getForegroundWindow();
+  if (!win32Available()) return null;
+  const hwnd = foregroundWindow();
   if (!hwnd) return false;
 
-  const classNameBuf = ['\0'.repeat(256)];
-  user32.getClassName(hwnd, classNameBuf, 256);
-  const className = classNameBuf[0] ?? '';
-
-  const style = user32.getWindowLong(hwnd, GWL_STYLE);
-  const exStyle = user32.getWindowLong(hwnd, GWL_EXSTYLE);
-
-  const rectObj = {};
-  if (!user32.getWindowRect(hwnd, rectObj)) return false;
-
-  const monitor = user32.monitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-  if (!monitor) return false;
-  const info = { cbSize: koffi.sizeof(user32.monitorInfo as never) };
-  if (!user32.getMonitorInfo(monitor, info)) return false;
+  const info = foregroundWindowInfo(hwnd);
+  if (!info) return false;
 
   return looksLikeFullScreen(
-    { style, exStyle, className, rect: rectObj as MonitorRect },
-    (info as unknown as { rcMonitor: MonitorRect }).rcMonitor,
+    {
+      style: info.style,
+      exStyle: info.exStyle,
+      className: info.className,
+      rect: info.rect,
+    },
+    info.monitor,
   );
-}
-
-interface User32Bindings {
-  monitorInfo: unknown;
-  getForegroundWindow(): unknown;
-  getWindowRect(h: unknown, rect: object): boolean;
-  monitorFromWindow(h: unknown, flags: number): unknown;
-  getMonitorInfo(monitor: unknown, info: object): boolean;
-  getWindowLong(h: unknown, index: number): number;
-  getClassName(h: unknown, buf: string[], max: number): number;
-}
-
-/** Registered once per process; koffi dislikes duplicate type names. */
-let bindings: User32Bindings | null = null;
-
-function loadBindings(): User32Bindings | null {
-  if (bindings !== null) return bindings;
-  try {
-    const user32 = koffi.load('user32.dll');
-    // A named opaque type that the function prototypes below take by name.
-    koffi.pointer('MochiHWND', koffi.opaque());
-    const RECT = koffi.struct('MochiRECT', {
-      left: 'long',
-      top: 'long',
-      right: 'long',
-      bottom: 'long',
-    });
-    const MONITORINFO = koffi.struct('MochiMonitorInfo', {
-      cbSize: 'uint32_t',
-      rcMonitor: RECT,
-      rcWork: RECT,
-      dwFlags: 'uint32_t',
-    });
-
-    const getForegroundWindow = user32.func('MochiHWND __stdcall GetForegroundWindow()');
-    const getWindowRect = user32.func('bool __stdcall GetWindowRect(MochiHWND hwnd, _Out_ MochiRECT *rect)');
-    const monitorFromWindow = user32.func('MochiHWND __stdcall MonitorFromWindow(MochiHWND hwnd, uint32_t flags)');
-    const getMonitorInfo = user32.func('bool __stdcall GetMonitorInfoW(MochiHWND monitor, _Inout_ MochiMonitorInfo *info)');
-    const getWindowLong = user32.func('int __stdcall GetWindowLongW(MochiHWND hwnd, int index)');
-    const getClassName = user32.func('int __stdcall GetClassNameW(MochiHWND hwnd, _Out_ char *name, int max)');
-
-    bindings = {
-      monitorInfo: MONITORINFO,
-      getForegroundWindow,
-      getWindowRect,
-      monitorFromWindow,
-      getMonitorInfo,
-      getWindowLong,
-      getClassName,
-    };
-    return bindings;
-  } catch {
-    return null;
-  }
 }

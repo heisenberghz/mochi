@@ -1,0 +1,292 @@
+# Mochi — the three new features, step by step
+
+This file is our to-do list.
+
+- When you finish a small job, put an `x` in its box: `- [ ]` becomes `- [x]`.
+- When you finish a whole step, write one line at the bottom in "Progress".
+- Do not tick a box until the checks at the end of that step pass.
+
+**Nothing has been built yet.** Written 29 November 2026.
+
+---
+
+## The rules we do not break
+
+- This is a Windows app. We are not making a Mac or web version.
+- No Rive, no shop, no money, no "unlock everything" button.
+- Mochi is one picture file (`assets/pet/mochi.svg`). We never edit that picture by hand.
+- The part that does the thinking stays separate from the part that talks to Windows.
+  That makes it easy to test without starting the whole app.
+- The Den must be easy for everyone to read: clear words, visible focus, no tiny faint text.
+  After any screen change, the design checker must report **0 problems**.
+- Everything stays on your computer. No account, no internet, no keys.
+- For app time we save **only which app was used and for how long**.
+  Never what you typed. Never the window title.
+- You make the commits. I do not commit anything unless you tell me to.
+
+---
+
+## What we decided
+
+**Screenshot**
+
+Right-click Mochi → **Take a screenshot** → drag a box → the picture is copied.
+Press Enter for the whole screen, Escape to cancel.
+Nothing is saved as a file, and there is no drawing tool. We also add `Ctrl+Alt+S` as a shortcut.
+
+**Time**
+
+A new tab in the Den called **Time**. It shows how long you used each app today and over
+90 days. It never asks you anything and never shows a permission popup. It just notices.
+You can turn it off and erase the history whenever you want.
+
+**Your coding tools**
+
+Mochi watches OpenCode, Antigravity / Gemini, freebuff and Claude.
+While one is working she looks busy. When it finishes or needs you, she tells you — even if
+you are in another window. A small optional add-on makes "needs you" exact; without it we say
+"Still working?" instead of guessing.
+
+One thing still open: left-click on Mochi currently pokes her. I want to keep that and leave
+the menu on right-click. Say so if you want it the other way.
+
+---
+
+## One small tidy-up before the three features
+
+The app already asks Windows: "which window is on top right now?" It uses that to hide Mochi
+when a game is fullscreen. Two of the new features need the same question.
+
+Right now that code lives in one place and only does one job. We move it into a single home so
+all three features ask through the same door. If we don't, Windows gets confused when two parts
+of the app try to set up the same question at once.
+
+File: `src/main/win32.ts` — one place that asks Windows questions.
+
+---
+
+## The steps
+
+### Step 0 — Write this plan
+
+- [x] Create this file. *(done 29 November 2026)*
+
+---
+
+### Step 1 — Put the Windows questions in one place
+
+Nothing you can see changes here. This is cleaning, so the next steps are safe.
+
+- [x] Make `src/main/win32.ts` the only place that asks Windows: which window is on top,
+      which program owns it, what that program is called, and how long since you last
+      touched the mouse or keyboard.
+- [x] Make every question return "I don't know" instead of crashing when Windows says no.
+- [x] Change the fullscreen check (`src/main/fullscreen-detector.ts`) to use this one place.
+- [x] Add small tests for the parts that can be tested without Windows.
+- [x] Run the checks. Mochi must look and act exactly the same as before.
+- [ ] Commit message: `refactor(main): one Win32 bridge for foreground and input state`
+
+**Checked on the real PC:** the bridge saw VS Code in front, found its process,
+and gave the full path `...\Microsoft VS Code\Code.exe`. Time since last input was
+reported too. So the questions the next steps depend on really work.
+
+---
+
+### Step 2 — Make room in the save file
+
+Think of the save file as a notebook with a page number on the cover. When we add new pages we
+write "version 6" on it, and we teach the app how to bring an older notebook up to date without
+throwing anything away.
+
+- [ ] Change the version number from 5 to 6 in `src/shared/constants.ts`.
+- [ ] Add two new parts to the save file: one for app time, one for coding-tool history.
+- [ ] Write the "old file → new file" step. A version 5 file keeps all its pet, XP, settings and
+      focus history; it just gains two empty new parts.
+- [ ] When loading, ignore bad numbers instead of breaking. Keep at most 90 days of app time
+      and 200 tool sessions.
+- [ ] Add test files for a version 5 file, a version 6 file, a very new file and a broken file.
+- [ ] Run the checks.
+- [ ] Commit message: `feat(data): version 6 for usage and agent history`
+
+---
+
+### Step 3 — Start counting app time, quietly
+
+- [ ] Every 5 seconds, ask which app is in front and give it the last 5 seconds.
+- [ ] If you have not touched the mouse or keyboard for a minute, or the PC is locked or
+      asleep, put that time in "Away" instead of blaming an app.
+- [ ] Turn "Visual Studio Code", "Chrome" and similar names into friendly labels.
+      A few common ones get nice names; anything else keeps its file name.
+      Never read window titles.
+- [ ] Throw away days older than 90 days.
+- [ ] Add the counting code in `src/domain/wellbeing.ts`: 7-day totals, 30-day totals,
+      top apps, busiest hour, and a 24-hour picture of the day.
+- [ ] Connect it to the existing lock / sleep signals so "Away" is honest.
+- [ ] Add three new ways for the Den to ask the app for this data: get it, switch it off, erase it.
+- [ ] Tests: changing apps, going away, crossing midnight, old days being dropped.
+- [ ] Run the checks.
+- [ ] Commit message: `feat(wellbeing): track foreground app time locally`
+
+---
+
+### Step 4 — The Time screen
+
+- [ ] Add a **Time** tab in the Den, between Focus and Insights.
+- [ ] Show: total time today, active vs Away, your top three apps as bars,
+      a 7-day bar chart, and a strip showing which hours of the day you were at the PC.
+- [ ] Draw your finished focus blocks on that strip. No other app can show you
+      "two good blocks, but four hours in Chrome".
+- [ ] When there is nothing yet, say "Nothing recorded yet". Never a blank box or a fake spinner.
+- [ ] Reuse the chart words from Insights so screen readers can read it too.
+- [ ] In Settings: one switch to turn tracking off, one plain sentence saying what is saved,
+      and an **Erase app time** button with the same two-press safety as ending a session.
+- [ ] Use the same Paper Den colors and spacing as the rest of the Den.
+      Check it in light mode, dark mode and high contrast.
+- [ ] The design checker must say 0 problems.
+- [ ] Run the checks and look at the screen yourself in both light and dark mode.
+- [ ] Commit message: `feat(den): the Time tab`
+
+---
+
+### Step 5 — Screenshot from Mochi's menu
+
+The trick: take the picture **before** showing the dimmed selection screen.
+Otherwise we photograph our own dim layer, like taking a photo of a window and getting the
+window reflection.
+
+- [ ] Add one place in the app that takes a picture of a screen at full size.
+- [ ] Add simple, testable maths for turning your drag into a rectangle, including moving
+      between screens with different text sizes.
+- [ ] Add a new small window that shows the frozen picture, dimmed, with a box you can drag.
+      Enter takes everything, Escape cancels.
+- [ ] Make one of these windows per monitor. The first drag wins; the rest close together.
+- [ ] Copy the result to the Windows clipboard. Mochi says "Copied".
+      If it fails, say so plainly instead of doing nothing.
+- [ ] Add **Take a screenshot** to the menu you already get by right-clicking Mochi.
+      The menu closes before the picture is taken, so it is not in the picture.
+- [ ] Add `Ctrl+Alt+S` as a shortcut, and show it in the Den's shortcut list.
+- [ ] Try it at 100%, 125% and 150% text size, and with two monitors.
+      Some protected video windows may come out black — say that honestly if it happens.
+- [ ] Run the checks.
+- [ ] Commit message: `feat(screenshot): region capture to the clipboard from Mochi's menu`
+
+---
+
+### Step 6 — Notice what the coding tools are doing (no picture yet)
+
+This is like a detective with three levels of certainty. We tell the truth about which level
+we are at instead of pretending we know.
+
+- [ ] Add one small "brain" for the states: off, starting, working, needs you, finished, failed.
+      Wait a moment before changing her mind, so one quiet second does not look like "needs you".
+      Say "finished" only once per run.
+- [ ] Add three simple watchers. If one breaks, it quietly falls back to the next one:
+  1. **Watch the programs** — see if OpenCode, Codebuff, Claude, Gemini or Antigravity is running
+     and busy. This always works, but it is a guess about "needs you".
+  2. **Watch their own files** — OpenCode, Antigravity and Claude each write files while working.
+     A growing file means working; quiet after that means finished. This is stronger.
+  3. **Optional add-on for OpenCode** — a tiny file in your OpenCode settings that tells Mochi
+     exactly when a task finishes or asks a question. Off by default, your choice.
+- [ ] Do **not** use OpenCode's private web address. I tried it: it refuses our password.
+      Depending on it would break whenever OpenCode updates.
+- [ ] Add the current tool state to what Mochi knows, so both windows can see it.
+- [ ] Save a short history of tool runs, newest first, at most 200.
+- [ ] Tests: every state change, the waiting-before-changing rule, and each watcher failing safely.
+- [ ] Run the checks.
+- [ ] Commit message: `feat(agents): detect coding agent activity with tiered confidence`
+
+---
+
+### Step 7 — Mochi reacts and tells you
+
+- [ ] When a tool finishes or needs you, and its window is not the one you are looking at:
+      show a Windows notification, make Mochi speak, and play the soft chime if sound is on.
+- [ ] Quiet hours still work. Do not repeat the same alert over and over.
+- [ ] Mochi uses poses she already has: busy pose while working, wave when she needs you,
+      celebrate when it is done. Add a small text tag beside her: "OpenCode · 4m".
+      Do not change the picture file.
+- [ ] On the Den's Home tab: a small card "OpenCode · working · 4m".
+      Clicking it takes you to the tool history in Time.
+- [ ] In Time: today's tool runs with how long they took and how they ended.
+- [ ] In Settings: which tools to watch, whether to alert, and a short note about the
+      optional OpenCode add-on.
+- [ ] Design checker 0 problems. Check light, dark and high contrast.
+- [ ] Run the checks.
+- [ ] Commit message: `feat(den): agent status on Home and in Time`
+
+---
+
+### Step 8 — Notes and final look
+
+- [ ] Update `ROADMAP.md` with what we built.
+- [ ] Add a short plain-language note: what is saved, that it never leaves your PC,
+      and how to erase it.
+- [ ] Final walk-through: light, dark, high contrast, 100–150% text size, two monitors,
+      quiet hours on.
+- [ ] If you want, re-run the design review so the score history grows past 29/40.
+- [ ] Run the checks one last time.
+- [ ] Commit message: `docs: roadmap and privacy note for the three new features`
+
+---
+
+## How to check a step is finished
+
+Open a terminal in `D:\pet` and run these. They mean:
+
+- `npm run typecheck` — checks the code makes sense.
+- `npm run lint` — checks the code follows our rules.
+- `npm test` — runs the tests. There are 258 now; that number must not go down.
+- `npm run build` — makes sure the app still builds.
+- The last command — checks the Den's design. It must say **0 problems**.
+
+```powershell
+npm run typecheck
+npm run lint
+npm test
+npm run build
+.opencode\skills\impeccable\scripts\impeccable.cmd detect --json src\renderer\src\den
+```
+
+After that, `git status --short` should show only the files that step changed.
+
+---
+
+## What the app saves after step 2
+
+- **App time:** for each day, how long you were there, how long you were Away,
+  how long each app had, and a 24-hour picture of the day.
+- **Coding tools:** which tools to watch, whether the extra OpenCode add-on is on,
+  and a short list of past runs (at most 200).
+
+Nothing else. No titles. No typing. No internet.
+
+The small note in `src/shared/types.ts` is called the API list. It grows from version 1 to 2
+because we are adding new questions the Den can ask. Nothing old is removed.
+
+---
+
+## Things that are not perfect (say this in the app)
+
+- App time is only counted while Mochi is running. "Start with Windows" fixes that,
+  but we leave it off unless you turn it on.
+- Some programs run as administrator and refuse to say their name. We record
+  "an administrator program".
+- Windows Store apps all look like one program from the outside. We do our best to name them.
+- All Chrome tabs count as Chrome. We do not read tab names.
+- Some protected video windows come out black in a screenshot.
+- The coding tools can change how they save their files. If that happens, Mochi falls back to
+  watching the program only, and her wording becomes vaguer. She never crashes or nags.
+- freebuff has no status file, so Mochi can never be sure when it needs you.
+- We do not use OpenCode's private web address because it refuses our password.
+
+---
+
+## Progress
+
+- **29 November 2026** — Plan written after reading the real code and checking the tools
+  installed on this PC. Step 0 done. No code changed, no commit made.
+- **29 November 2026 — Step 1 done (not committed yet).** All Windows questions now live in
+  `src/main/win32.ts`; the fullscreen check uses them. Real-PC check: saw VS Code in front,
+  resolved its path, reported time since last input. Checks: typecheck 0, lint 0,
+  266/266 tests, build ok, detector 0. No behaviour change you can see.
+- _Write one line here each time you finish a step: date, step number, commit name, checks result._
