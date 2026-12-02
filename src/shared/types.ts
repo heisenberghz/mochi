@@ -143,6 +143,42 @@ export interface InsightsView {
   empty: boolean;
 }
 
+/** One day of app time. `hours` is always 24 entries, oldest hour first. */
+export interface WellbeingDay {
+  totalMs: number;
+  activeMs: number;
+  awayMs: number;
+  apps: Record<string, number>;
+  hours: number[];
+}
+
+export interface WellbeingState {
+  enabled: boolean;
+  days: Record<string, WellbeingDay>;
+}
+
+export type AgentSource = 'opencode' | 'antigravity' | 'claude' | 'freebuff' | 'process';
+export type AgentConfidence = 'exact' | 'strong' | 'guess';
+export type AgentOutcome = 'done' | 'failed' | 'abandoned';
+/** The universal process watcher is a fallback, not a tool you can switch on. */
+export type WatchableAgent = Exclude<AgentSource, 'process'>;
+
+export interface AgentSessionRecord {
+  id: string;
+  source: AgentSource;
+  startMs: number;
+  endMs: number | null;
+  outcome: AgentOutcome;
+  confidence: AgentConfidence;
+}
+
+export interface AgentsState {
+  watch: Record<WatchableAgent, boolean>;
+  /** The optional OpenCode add-on, off until the user turns it on. */
+  exactAlerts: boolean;
+  sessions: AgentSessionRecord[];
+}
+
 export interface AppSnapshot {
   pet: PetView;
   focus: FocusView;

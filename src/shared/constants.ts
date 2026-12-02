@@ -175,7 +175,22 @@ export const FOCUS_BREAK_XP = 2;
  * The schema version this build writes. Bump it whenever the persisted shape
  * changes, and add a migration for the previous version.
  */
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
+
+/** How much app-time history the save file keeps. */
+export const WELLBEING_RETENTION_DAYS = 90;
+/** A cap on distinct apps in one day, so a corrupted file cannot grow forever. */
+export const WELLBEING_MAX_APPS_PER_DAY = 200;
+/** How many finished coding-tool runs are remembered. */
+export const AGENT_SESSION_LIMIT = 200;
+
+/** Which tools Mochi watches by default. All can be switched off in Settings. */
+export const DEFAULT_AGENT_WATCH = {
+  opencode: true,
+  antigravity: true,
+  claude: true,
+  freebuff: true,
+} as const;
 
 export const DEFAULT_SETTINGS = {
   petName: 'Mochi',

@@ -98,15 +98,18 @@ Think of the save file as a notebook with a page number on the cover. When we ad
 write "version 6" on it, and we teach the app how to bring an older notebook up to date without
 throwing anything away.
 
-- [ ] Change the version number from 5 to 6 in `src/shared/constants.ts`.
-- [ ] Add two new parts to the save file: one for app time, one for coding-tool history.
-- [ ] Write the "old file → new file" step. A version 5 file keeps all its pet, XP, settings and
+- [x] Change the version number from 5 to 6 in `src/shared/constants.ts`.
+- [x] Add two new parts to the save file: one for app time, one for coding-tool history.
+- [x] Write the "old file → new file" step. A version 5 file keeps all its pet, XP, settings and
       focus history; it just gains two empty new parts.
-- [ ] When loading, ignore bad numbers instead of breaking. Keep at most 90 days of app time
+- [x] When loading, ignore bad numbers instead of breaking. Keep at most 90 days of app time
       and 200 tool sessions.
-- [ ] Add test files for a version 5 file, a version 6 file, a very new file and a broken file.
-- [ ] Run the checks.
+- [x] Add test files for a version 5 file, a version 6 file, a very new file and a broken file.
+- [x] Run the checks.
 - [ ] Commit message: `feat(data): version 6 for usage and agent history`
+
+**Real files added:** `state-v5.json` and `state-v6.json`. The 90-day and 200-run caps
+are checked with 95 days and 205 runs in the tests. Nothing in the Den has changed yet.
 
 ---
 
@@ -289,4 +292,8 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   `src/main/win32.ts`; the fullscreen check uses them. Real-PC check: saw VS Code in front,
   resolved its path, reported time since last input. Checks: typecheck 0, lint 0,
   266/266 tests, build ok, detector 0. No behaviour change you can see.
+- **2 December 2026 — Step 2 done (not committed yet).** Save file is now version 6 with empty
+  app-time and tool-history sections. An old file keeps everything it had; bad numbers are
+  ignored and the file stays small. Checks: typecheck 0, lint 0, 277/277 tests, build ok,
+  detector 0. Nothing visible has changed yet.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

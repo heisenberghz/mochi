@@ -1,15 +1,30 @@
 import { localDateKey } from '../shared/dates';
 import {
+  AGENT_SESSION_LIMIT,
   COSMETIC_IDS,
   CURRENT_SCHEMA_VERSION,
+  DEFAULT_AGENT_WATCH,
   DEFAULT_SETTINGS,
   FOCUS_DEFAULTS,
   PET_SCALES,
+  WELLBEING_MAX_APPS_PER_DAY,
+  WELLBEING_RETENTION_DAYS,
   cosmeticSlot,
 } from '../shared/constants';
 import type { CosmeticId } from '../shared/constants';
 import { clampFocusConfig } from '../shared/focus-config';
-import type { FocusConfig, Settings } from '../shared/types';
+import type {
+  AgentConfidence,
+  AgentOutcome,
+  AgentSessionRecord,
+  AgentSource,
+  AgentsState,
+  FocusConfig,
+  Settings,
+  WatchableAgent,
+  WellbeingDay,
+  WellbeingState,
+} from '../shared/types';
 import type {
   FocusActiveSession,
   FocusPersisted,
@@ -25,6 +40,8 @@ export interface PersistedState {
   settings: Settings;
   hasSeenWelcome: boolean;
   focus: FocusPersisted;
+  wellbeing: WellbeingState;
+  agents: AgentsState;
 }
 
 /** The saved file could not be understood. */
@@ -118,6 +135,15 @@ const MIGRATIONS: Record<number, Migration> = {
       },
     };
   },
+
+  // 5 -> 6: app time and coding-tool history get a home of their own. A file
+  // that already has either section (a half-migrated one) keeps what it has.
+  6: (state) => ({
+    ...state,
+    version: 6,
+    wellbeing: isRecord(state.wellbeing) ? state.wellbeing : defaultWellbeing(),
+    agents: isRecord(state.agents) ? state.agents : defaultAgents(),
+  }),
 };
 
 export interface MigrationOutcome {
@@ -171,6 +197,22 @@ export function defaultPersistedState(today: string): PersistedState {
     settings: { ...DEFAULT_SETTINGS },
     hasSeenWelcome: false,
     focus: defaultFocus(today),
+    wellbeing: defaultWellbeing(),
+    agents: defaultAgents(),
+  };
+}
+
+/** App time starts empty and switched on; there is nothing to ask the user. */
+export function defaultWellbeing(): WellbeingState {
+  return { enabled: true, days: {} };
+}
+
+/** All tools are watched by default; the optional add-on is off. */
+export function defaultAgents(): AgentsState {
+  return {
+    watch: { ...DEFAULT_AGENT_WATCH },
+    exactAlerts: false,
+    sessions: [],
   };
 }
 
@@ -215,6 +257,8 @@ function normalise(raw: Record<string, unknown>, today: string): PersistedState 
     settings: sanitiseSettings(raw.settings),
     hasSeenWelcome: raw.hasSeenWelcome === true,
     focus: sanitiseFocus(raw.focus, today),
+    wellbeing: sanitiseWellbeing(raw.wellbeing),
+    agents: sanitiseAgents(raw.agents),
   };
 }
 
@@ -399,6 +443,110 @@ function sanitiseActive(value: unknown): FocusActiveSession | null {
       value.pauseReason === 'recovered'
         ? value.pauseReason
         : 'recovered',
+  };
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const AGENT_SOURCES: readonly AgentSource[] = [
+  'opencode',
+  'antigravity',
+  'claude',
+  'freebuff',
+  'process',
+];
+const AGENT_OUTCOMES: readonly AgentOutcome[] = ['done', 'failed', 'abandoned'];
+const AGENT_CONFIDENCES: readonly AgentConfidence[] = ['exact', 'strong', 'guess'];
+
+/** Keep at most 90 days, newest first, and only well-formed day keys. */
+export function sanitiseWellbeing(value: unknown): WellbeingState {
+  const base = defaultWellbeing();
+  if (!isRecord(value)) return base;
+
+  const rawDays = isRecord(value.days) ? value.days : {};
+  const keys = Object.keys(rawDays)
+    .filter((key) => DAY_KEY.test(key))
+    .sort()
+    .reverse()
+    .slice(0, WELLBEING_RETENTION_DAYS);
+  const days: Record<string, WellbeingDay> = {};
+  for (const key of keys) days[key] = sanitiseWellbeingDay(rawDays[key]);
+
+  return {
+    enabled: typeof value.enabled === 'boolean' ? value.enabled : base.enabled,
+    days,
+  };
+}
+
+function sanitiseWellbeingDay(value: unknown): WellbeingDay {
+  const record = isRecord(value) ? value : {};
+  const rawHours = Array.isArray(record.hours) ? record.hours : [];
+  // An incomplete or over-long hour strip is padded with honest zeros; the
+  // charts can then rely on exactly 24 entries always being there.
+  const hours = Array.from({ length: 24 }, (_, hour) => countOr(rawHours[hour]));
+
+  const rawApps = isRecord(record.apps) ? record.apps : {};
+  const apps: Record<string, number> = {};
+  let kept = 0;
+  for (const [name, ms] of Object.entries(rawApps)) {
+    if (kept >= WELLBEING_MAX_APPS_PER_DAY) break;
+    if (!name || name.length > 120) continue;
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) continue;
+    apps[name] = Math.round(ms);
+    kept += 1;
+  }
+
+  return {
+    totalMs: countOr(record.totalMs),
+    activeMs: countOr(record.activeMs),
+    awayMs: countOr(record.awayMs),
+    apps,
+    hours,
+  };
+}
+
+/** Keep at most 200 tool runs, and only ones with a recognisable shape. */
+export function sanitiseAgents(value: unknown): AgentsState {
+  const base = defaultAgents();
+  if (!isRecord(value)) return base;
+
+  const rawWatch = isRecord(value.watch) ? value.watch : {};
+  const watch: Record<WatchableAgent, boolean> = { ...base.watch };
+  for (const key of Object.keys(watch) as WatchableAgent[]) {
+    if (typeof rawWatch[key] === 'boolean') watch[key] = rawWatch[key] as boolean;
+  }
+
+  const rawSessions = Array.isArray(value.sessions) ? value.sessions : [];
+  const sessions: AgentSessionRecord[] = [];
+  for (const entry of rawSessions.slice(-AGENT_SESSION_LIMIT)) {
+    if (!isRecord(entry)) continue;
+    if (typeof entry.id !== 'string' || entry.id.length === 0) continue;
+
+    const source = entry.source as AgentSource;
+    if (!AGENT_SOURCES.includes(source)) continue;
+
+    const startMs = countOr(entry.startMs);
+    if (startMs <= 0) continue;
+    const endMs =
+      typeof entry.endMs === 'number' && Number.isFinite(entry.endMs) && entry.endMs > 0
+        ? Math.round(entry.endMs)
+        : null;
+
+    const rawOutcome = entry.outcome as AgentOutcome;
+    const rawConfidence = entry.confidence as AgentConfidence;
+    sessions.push({
+      id: entry.id.slice(0, 80),
+      source,
+      startMs,
+      endMs,
+      outcome: AGENT_OUTCOMES.includes(rawOutcome) ? rawOutcome : 'abandoned',
+      confidence: AGENT_CONFIDENCES.includes(rawConfidence) ? rawConfidence : 'guess',
+    });
+  }
+
+  return {
+    watch,
+    exactAlerts: typeof value.exactAlerts === 'boolean' ? value.exactAlerts : false,
+    sessions: sessions.slice(-AGENT_SESSION_LIMIT),
   };
 }
 
