@@ -115,20 +115,24 @@ are checked with 95 days and 205 runs in the tests. Nothing in the Den has chang
 
 ### Step 3 — Start counting app time, quietly
 
-- [ ] Every 5 seconds, ask which app is in front and give it the last 5 seconds.
-- [ ] If you have not touched the mouse or keyboard for a minute, or the PC is locked or
+- [x] Every 5 seconds, ask which app is in front and give it the last 5 seconds.
+- [x] If you have not touched the mouse or keyboard for a minute, or the PC is locked or
       asleep, put that time in "Away" instead of blaming an app.
-- [ ] Turn "Visual Studio Code", "Chrome" and similar names into friendly labels.
+- [x] Turn "Visual Studio Code", "Chrome" and similar names into friendly labels.
       A few common ones get nice names; anything else keeps its file name.
       Never read window titles.
-- [ ] Throw away days older than 90 days.
-- [ ] Add the counting code in `src/domain/wellbeing.ts`: 7-day totals, 30-day totals,
+- [x] Throw away days older than 90 days.
+- [x] Add the counting code in `src/domain/wellbeing.ts`: 7-day totals, 30-day totals,
       top apps, busiest hour, and a 24-hour picture of the day.
-- [ ] Connect it to the existing lock / sleep signals so "Away" is honest.
-- [ ] Add three new ways for the Den to ask the app for this data: get it, switch it off, erase it.
-- [ ] Tests: changing apps, going away, crossing midnight, old days being dropped.
-- [ ] Run the checks.
+- [x] Connect it to the existing lock / sleep signals so "Away" is honest.
+- [x] Add three new ways for the Den to ask the app for this data: get it, switch it off, erase it.
+- [x] Tests: changing apps, going away, crossing midnight, old days being dropped.
+- [x] Run the checks.
 - [ ] Commit message: `feat(wellbeing): track foreground app time locally`
+
+**Working now in the background:** the counting runs while Mochi is open, writes to the save
+file every minute, and never reads a window title. The export now includes this data too.
+There is still **no screen for it** — that is step 4.
 
 ---
 
@@ -296,4 +300,9 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   app-time and tool-history sections. An old file keeps everything it had; bad numbers are
   ignored and the file stays small. Checks: typecheck 0, lint 0, 277/277 tests, build ok,
   detector 0. Nothing visible has changed yet.
+- **3 December 2026 — Steps 1 and 2 committed by you.** Both clean in the repository history.
+- **3 December 2026 — Step 3 done (not committed yet).** App time is being counted quietly in
+  the background every 5 seconds, with Away for idle, lock and sleep, friendly app names,
+  90-day retention, and honest Den data functions. No screen yet. Checks: typecheck 0, lint 0,
+  305/305 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._
