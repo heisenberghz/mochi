@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { CURRENT_SCHEMA_VERSION } from '../shared/constants';
-import type { PetView, RecoveryNotice, Settings } from '../shared/types';
+import type { PetView, RecoveryNotice, Settings, WellbeingState } from '../shared/types';
 import type { FocusPersisted } from '../domain/focus-timer';
 import {
   defaultPersistedState,
@@ -335,6 +335,10 @@ export class Store {
 
   setFocus(focus: FocusPersisted): void {
     this.state.focus = focus;
+  }
+
+  setWellbeing(wellbeing: WellbeingState): void {
+    this.state.wellbeing = wellbeing;
   }
 
   markWelcomeSeen(): void {

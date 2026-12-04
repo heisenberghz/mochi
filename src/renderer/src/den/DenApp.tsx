@@ -8,15 +8,17 @@ import type {
   FocusPhase,
   InsightsView,
   Settings,
+  WellbeingView,
 } from '../../../shared/types';
 import { COSMETICS, HOTKEY_DEFAULTS, PET_SCALES, unlockedCosmetics } from '../../../shared/constants';
 import { formatTime, mockSnapshot } from '../mock';
 
-type Tab = 'home' | 'focus' | 'insights' | 'locker' | 'settings';
+type Tab = 'home' | 'focus' | 'time' | 'insights' | 'locker' | 'settings';
 
 const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
   { id: 'home', label: 'Home' },
   { id: 'focus', label: 'Focus' },
+  { id: 'time', label: 'Time' },
   { id: 'insights', label: 'Insights' },
   { id: 'locker', label: 'Locker' },
   { id: 'settings', label: 'Settings' },
@@ -322,6 +324,12 @@ function formatDay(dayKey: string | null): string {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+/** An hour of the day as clock text, like "2 PM". */
+function formatHour(hour: number | null): string {
+  if (hour === null) return '—';
+  return new Date(2020, 0, 1, hour, 0).toLocaleTimeString([], { hour: 'numeric' });
+}
+
 /** Quiet-hour times as clock text, like "22:00". */
 function formatQuiet(minute: number): string {
   const hours = Math.floor(minute / 60);
@@ -349,6 +357,13 @@ const [highContrast, setHighContrast] = useState(false);
   const [insightsRange, setInsightsRange] = useState<7 | 30>(7);
   const [insightsFailed, setInsightsFailed] = useState(false);
   const [insightsTick, setInsightsTick] = useState(0);
+  const [wellbeing, setWellbeing] = useState<WellbeingView | null>(null);
+  const [wellbeingRange, setWellbeingRange] = useState<7 | 30>(7);
+  const [wellbeingFailed, setWellbeingFailed] = useState(false);
+  const [wellbeingTick, setWellbeingTick] = useState(0);
+  /** Erasing app time takes two presses, like ending a session. */
+  const [eraseArmed, setEraseArmed] = useState(false);
+  const eraseTimerRef = useRef<number | null>(null);
   const [exportPreview, setExportPreview] = useState<string | null>(null);
   const [equipping, setEquipping] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
@@ -508,6 +523,102 @@ const [highContrast, setHighContrast] = useState(false);
     };
   }, [tab, insightsTick]);
 
+  // App time is read only while Time or Settings is open, and refreshed once a
+  // minute while it stays open. No invisible polling on every other screen.
+  useEffect(() => {
+    if (tab !== 'time' && tab !== 'settings') return;
+    const api = window.mochi;
+    if (!api) return;
+
+    let alive = true;
+    const read = () => {
+      setWellbeingFailed(false);
+      api
+        .getWellbeing()
+        .then((view) => {
+          if (alive) setWellbeing(view);
+        })
+        .catch(() => {
+          if (alive) {
+            setWellbeingFailed(true);
+            say('App time could not be read just now.', true);
+          }
+        });
+    };
+
+    read();
+    const timer = window.setInterval(read, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [tab, wellbeingTick, say]);
+
+  const clearEraseArmTimer = useCallback(() => {
+    if (eraseTimerRef.current !== null) {
+      window.clearTimeout(eraseTimerRef.current);
+      eraseTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!eraseArmed) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        clearEraseArmTimer();
+        setEraseArmed(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [eraseArmed, clearEraseArmTimer]);
+
+  const eraseAppTime = useCallback(() => {
+    if (!eraseArmed) {
+      setEraseArmed(true);
+      clearEraseArmTimer();
+      eraseTimerRef.current = window.setTimeout(() => setEraseArmed(false), 4000);
+      return;
+    }
+    clearEraseArmTimer();
+    setEraseArmed(false);
+    const api = window.mochi;
+    if (!api || busy) return;
+    setBusy(true);
+    api
+      .clearWellbeing()
+      .then((result) => {
+        if (!result.ok) say('Could not erase app time.', true);
+        else {
+          setWellbeingTick((tick) => tick + 1);
+          say('App time erased. Everything else is untouched.');
+        }
+      })
+      .catch(() => say('Could not erase app time.', true))
+      .finally(() => setBusy(false));
+  }, [eraseArmed, clearEraseArmTimer, busy, say]);
+
+  const setTracking = useCallback(
+    async (enabled: boolean) => {
+      const api = window.mochi;
+      if (!api || busy) return;
+      setBusy(true);
+      try {
+        const result = await api.setWellbeingEnabled(enabled);
+        if (!result.ok) say('Could not change the tracking switch.', true);
+        else {
+          setWellbeing((prev) => (prev ? { ...prev, enabled } : prev));
+          setWellbeingTick((tick) => tick + 1);
+        }
+      } catch {
+        say('Could not change the tracking switch.', true);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, say],
+  );
+
   const runFocus = useCallback(
     async (action: FocusAction) => {
       const api = window.mochi;
@@ -588,6 +699,23 @@ const [highContrast, setHighContrast] = useState(false);
     background: `conic-gradient(var(--accent) ${progress * 360}deg, var(--line) 0deg)`,
   } as CSSProperties;
   const isWorking = focus.phase === 'work';
+  const timeRange =
+    wellbeing && !wellbeing.empty
+      ? wellbeingRange === 7
+        ? wellbeing.week
+        : wellbeing.month
+      : undefined;
+  const timeChartMax = Math.max(1, ...(timeRange?.days.map((day) => day.totalMs) ?? [1]));
+  const timeChartLabel = timeRange
+    ? `Screen time per day over the last ${wellbeingRange} days; tallest day ${formatMinutes(
+        timeChartMax,
+      )}.`
+    : 'No app time recorded yet.';
+  const timeBestDay =
+    timeRange && timeRange.days.length > 0
+      ? timeRange.days.reduce((best, day) => (day.totalMs > best.totalMs ? day : best))
+      : null;
+  const hourMax = Math.max(1, ...(timeRange?.hours ?? [1]));
 
   return (
     <div
@@ -634,8 +762,10 @@ const [highContrast, setHighContrast] = useState(false);
                 ? `${greeting()}.`
                 : tab === 'focus'
                   ? 'Focus'
-                  : tab === 'insights'
-                    ? 'Insights'
+                  : tab === 'time'
+                    ? 'Time'
+                    : tab === 'insights'
+                      ? 'Insights'
                     : tab === 'locker'
                       ? 'Locker'
                       : 'Settings'}
@@ -645,8 +775,10 @@ const [highContrast, setHighContrast] = useState(false);
                 ? `${settings.petName} is ${BEHAVIOR_LABEL[pet.behavior]}.`
                 : tab === 'focus'
                   ? 'One block at a time. Breaks are part of the work.'
-                  : tab === 'insights'
-                    ? 'The truth about your week, without judgment.'
+                  : tab === 'time'
+                    ? 'Where your day went. Just the facts.'
+                    : tab === 'insights'
+                      ? 'The truth about your week, without judgment.'
                     : tab === 'locker'
                       ? 'Earned by being companions. Nothing else.'
                       : 'Small choices. Everything stays on this PC.'}
@@ -958,6 +1090,277 @@ const [highContrast, setHighContrast] = useState(false);
                 }}
               />
             </div>
+          </div>
+        ) : null}
+
+        {tab === 'time' ? (
+          <div className="grid-time">
+            {wellbeingFailed ? (
+              <Card>
+                <div className="card-head">
+                  <h2 className="eyebrow">Time</h2>
+                </div>
+                <p className="tip" role="status" aria-live="polite">
+                  App time could not be read just now. Nothing is missing — your data is safe.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-soft"
+                  onClick={() => setWellbeingTick((tick) => tick + 1)}
+                >
+                  Try again
+                </button>
+              </Card>
+            ) : wellbeing === null ? (
+              <Card>
+                <div className="card-head">
+                  <h2 className="eyebrow">Time</h2>
+                </div>
+                <p className="tip" role="status" aria-live="polite">
+                  Reading your day…
+                </p>
+              </Card>
+            ) : (
+              <>
+                <Card>
+                  <div className="card-head">
+                    <h2 className="eyebrow">Today</h2>
+                    <span className={`pill${wellbeing.enabled ? '' : ' pill-muted'}`}>
+                      {wellbeing.enabled ? 'Tracking on' : 'Tracking off'}
+                    </span>
+                  </div>
+                  <div className="stat-row">
+                    <div className="stat">
+                      <span className="stat-value">
+                        {formatMinutes(wellbeing.today.totalMs)}
+                      </span>
+                      <span className="stat-label">at the screen</span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat-value">
+                        {formatMinutes(wellbeing.today.activeMs)}
+                      </span>
+                      <span className="stat-label">active</span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat-value">{formatMinutes(wellbeing.today.awayMs)}</span>
+                      <span className="stat-label">away</span>
+                    </div>
+                  </div>
+                  <p className="tip">
+                    {wellbeing.deltaMs === 0
+                      ? 'The same amount of time as yesterday.'
+                      : `${formatMinutes(Math.abs(wellbeing.deltaMs))} ${
+                          wellbeing.deltaMs > 0 ? 'more' : 'less'
+                        } than yesterday.`}{' '}
+                    Mochi counts which app is in front — never window titles or typing.
+                  </p>
+                  {connected ? (
+                    <div className="button-row">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        onClick={() => setTab('settings')}
+                      >
+                        Change in Settings
+                      </button>
+                    </div>
+                  ) : null}
+                </Card>
+
+                {timeRange ? (
+                  <>
+                    <Card>
+                      <div className="card-head">
+                        <h2 className="eyebrow">Screen time</h2>
+                        <div className="range-toggle" role="group" aria-label="Range">
+                          <button
+                            type="button"
+                            className={`range-btn${wellbeingRange === 7 ? ' is-active' : ''}`}
+                            aria-pressed={wellbeingRange === 7}
+                            onClick={() => setWellbeingRange(7)}
+                          >
+                            7 days
+                          </button>
+                          <button
+                            type="button"
+                            className={`range-btn${wellbeingRange === 30 ? ' is-active' : ''}`}
+                            aria-pressed={wellbeingRange === 30}
+                            onClick={() => setWellbeingRange(30)}
+                          >
+                            30 days
+                          </button>
+                        </div>
+                      </div>
+                      <div className="chart" role="img" aria-label={timeChartLabel}>
+                        {timeRange.days.map((day) => (
+                          <div key={day.dayKey} className="chart-col" title={day.dayKey}>
+                            <div
+                              className="chart-bar"
+                              style={{
+                                height: `${Math.max(
+                                  2,
+                                  Math.round((day.totalMs / timeChartMax) * 100),
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <table className="sr-only">
+                        <caption>{timeChartLabel}</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Day</th>
+                            <th scope="col">Screen time</th>
+                            <th scope="col">Away</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {timeRange.days.map((day) => (
+                            <tr key={day.dayKey}>
+                              <th scope="row">{day.dayKey}</th>
+                              <td>{formatMinutes(day.totalMs)}</td>
+                              <td>{formatMinutes(day.awayMs)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="tip">
+                        {wellbeingRange === 7 ? 'This week' : 'This month'}: the fullest day was{' '}
+                        {formatDay(timeBestDay?.dayKey ?? null)},{' '}
+                        {formatMinutes(timeBestDay?.totalMs ?? 0)}.
+                      </p>
+                    </Card>
+
+                    <Card>
+                      <div className="card-head">
+                        <h2 className="eyebrow">Where it went</h2>
+                      </div>
+                      {timeRange.topApps.length > 0 ? (
+                        <ul className="app-list">
+                          {timeRange.topApps.map((app) => {
+                            const widest = Math.max(1, timeRange.topApps[0]?.ms ?? 1);
+                            return (
+                              <li key={app.key} className="app-row">
+                                <span className="app-name">{app.label}</span>
+                                <span
+                                  className="app-track"
+                                  role="img"
+                                  aria-label={`${app.label}: ${formatMinutes(app.ms)}`}
+                                >
+                                  <span
+                                    className="app-fill"
+                                    style={{
+                                      width: `${Math.max(2, Math.round((app.ms / widest) * 100))}%`,
+                                    }}
+                                  />
+                                </span>
+                                <span className="app-time">{formatMinutes(app.ms)}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="tip">No app has been counted in this range yet.</p>
+                      )}
+                    </Card>
+
+                    <Card>
+                      <div className="card-head">
+                        <h2 className="eyebrow">Your hours</h2>
+                      </div>
+                      <div
+                        className="hour-strip"
+                        role="img"
+                        aria-label={`Active time by hour of day. Busiest hour ${formatHour(
+                          timeRange.busiestHour,
+                        )}.`}
+                      >
+                        {timeRange.hours.map((ms, hour) => (
+                          <div
+                            key={hour}
+                            className="hour-col"
+                            title={`${formatHour(hour)}: ${formatMinutes(ms)}`}
+                          >
+                            <span
+                              className="hour-fill"
+                              style={{
+                                height: `${Math.max(2, Math.round((ms / hourMax) * 100))}%`,
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <table className="sr-only">
+                        <caption>Active time by hour of day</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Hour</th>
+                            <th scope="col">Active time</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {timeRange.hours.map((ms, hour) => (
+                            <tr key={hour}>
+                              <th scope="row">{formatHour(hour)}</th>
+                              <td>{formatMinutes(ms)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <p className="tip">
+                        Busiest hour: {formatHour(timeRange.busiestHour)}. You also focused{' '}
+                        {formatMinutes(focus.focusedMsToday)} today in {focus.completedToday}{' '}
+                        {focus.completedToday === 1 ? 'block' : 'blocks'}.
+                      </p>
+                    </Card>
+                  </>
+                ) : (
+                  <Card>
+                    <div className="card-head">
+                      <h2 className="eyebrow">Time</h2>
+                    </div>
+                    <p className="tip">
+                      Nothing recorded yet. While Mochi is running she notices which app is in
+                      front, so there is nothing you have to fill in and no catching up to do.
+                    </p>
+                  </Card>
+                )}
+
+                <Card>
+                  <div className="card-head">
+                    <h2 className="eyebrow">Privacy</h2>
+                  </div>
+                  {connected ? (
+                    <Toggle
+                      label="Track app time"
+                      description="Count which app is in front. No titles, no typing, nothing sent anywhere."
+                      checked={wellbeing.enabled}
+                      onChange={(value) => void setTracking(value)}
+                    />
+                  ) : (
+                    <p className="tip" role="note">
+                      Preview mode. Tracking controls are asleep.
+                    </p>
+                  )}
+                  <p className="tip" id="erase-time-help">
+                    Erasing clears only app time. Your pet, focus history and settings stay.
+                  </p>
+                  <div className="button-row">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-small"
+                      disabled={!connected || busy}
+                      aria-describedby="erase-time-help"
+                      onClick={eraseAppTime}
+                    >
+                      {eraseArmed ? 'Press again to erase' : 'Erase app time'}
+                    </button>
+                  </div>
+                </Card>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -1473,6 +1876,32 @@ const [highContrast, setHighContrast] = useState(false);
                   {settings.petName} keeps its data in one file on this PC. No account, no
                   telemetry, no network calls.
                 </p>
+                {connected && wellbeing ? (
+                  <Toggle
+                    label="Track app time"
+                    description="Count which app is in front. No window titles, no typing."
+                    checked={wellbeing.enabled}
+                    onChange={(value) => void setTracking(value)}
+                  />
+                ) : null}
+                {connected && wellbeing ? (
+                  <>
+                    <p className="tip" id="erase-time-settings-help">
+                      Erasing clears only app time. Everything else stays.
+                    </p>
+                    <div className="button-row">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        disabled={busy}
+                        aria-describedby="erase-time-settings-help"
+                        onClick={eraseAppTime}
+                      >
+                        {eraseArmed ? 'Press again to erase' : 'Erase app time'}
+                      </button>
+                    </div>
+                  </>
+                ) : null}
                 {exportPreview !== null ? (
                   <details className="export-preview">
                     <summary>Your data, exactly as it would be saved</summary>

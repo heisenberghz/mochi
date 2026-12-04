@@ -19,6 +19,7 @@ import { join } from 'node:path';
 import { PetBrain, type WalkStart } from '../domain/pet-brain';
 import { FocusTimer, type FocusAggregates, type FocusPersisted } from '../domain/focus-timer';
 import { computeInsights } from '../domain/insights';
+import { computeWellbeing } from '../domain/wellbeing';
 import { isQuietHour, type QuietHoursConfig } from '../domain/quiet-hours';
 import {
   BUBBLE_UNSOLICITED_MAX_PER_HOUR,
@@ -55,12 +56,14 @@ import type {
   OkResult,
   Point,
   Settings,
+  WellbeingView,
 } from '../shared/types';
 import { focusConfigIssues } from '../shared/focus-config';
 import { Store } from './store';
 import { monotonicNow, systemFocusClock } from './clock';
 import { clampPlacement, clampToDisplay, createDenWindow, createPetWindow } from './windows';
 import { isRealFullScreen } from './fullscreen-detector';
+import { UsageTracker, windowsUsageProbe } from './usage-tracker';
 
 const SETTINGS_KEYS: (keyof Settings)[] = [
   'petName',
@@ -202,6 +205,8 @@ export class MochiController {
   /** Replaced wholesale when the user resets everything. */
   private brain: PetBrain;
   private focus: FocusTimer;
+  /** Quietly counts which app is in front. Never reads a window title. */
+  private readonly usage: UsageTracker;
 
   private behaviorTimer: NodeJS.Timeout | null = null;
   private focusTimer: NodeJS.Timeout | null = null;
@@ -248,6 +253,7 @@ export class MochiController {
     // A session that was running when the app last closed comes back paused,
     // ready for the user to pick up or abandon.
     this.focus.restore(this.store.state.focus);
+    this.usage = new UsageTracker(store, windowsUsageProbe);
     this.welcome = !store.state.hasSeenWelcome;
   }
 
@@ -834,6 +840,7 @@ export class MochiController {
 
   stop(): void {
     this.isQuitting = true;
+    this.usage.stop();
     this.persistNow();
     if (this.behaviorTimer) clearInterval(this.behaviorTimer);
     if (this.focusTimer) clearInterval(this.focusTimer);
@@ -879,6 +886,9 @@ export class MochiController {
     // drives the pet itself and a live cursor would only flake it.
     if (!this.smoke) {
       this.cursorWatchTimer = setInterval(() => this.watchCursor(), CURSOR_WATCH_INTERVAL_MS);
+      // A smoke run drives the pet itself; a live app would only make its
+      // expected numbers flaky.
+      this.usage.start();
     }
     this.behaviorTick();
     this.focusTick();
@@ -997,12 +1007,14 @@ export class MochiController {
 
   /** The machine went to sleep. The session stops here and picks up later. */
   private onSuspend(): void {
+    this.usage.noteAway(Date.now());
     this.focus.pause(monotonicNow(), 'suspend');
     this.persistNow();
   }
 
   /** The machine woke up. The session stays paused until the user says so. */
   private onResume(): void {
+    this.usage.noteResume(Date.now());
     this.brain.forceWake(Date.now());
     clampPlacement(this.petWindow!);
     this.offerToResume('suspend');
@@ -1011,6 +1023,9 @@ export class MochiController {
 
   /** The screen was locked. A locked computer is not focus time. */
   private onLock(): void {
+    // Away is honest regardless of the focus setting — a locked PC is not an
+    // app being used, even if the user lets the timer carry on.
+    this.usage.noteAway(Date.now());
     if (!this.store.state.settings.pauseWhenLocked) return;
     this.focus.pause(monotonicNow(), 'lock');
     this.persistNow();
@@ -1018,6 +1033,7 @@ export class MochiController {
 
   /** The screen was unlocked. The session stays paused until the user says so. */
   private onUnlock(): void {
+    this.usage.noteResume(Date.now());
     this.offerToResume('lock');
   }
 
@@ -1894,6 +1910,27 @@ export class MochiController {
       return this.insightsView();
     });
 
+    // App time is read on demand, never pushed into the Den. Turning it off or
+    // erasing it goes through the same guard as every other setting.
+    ipcMain.handle('wellbeing:get', (event): WellbeingView => {
+      if (!fromApp(event)) {
+        return computeWellbeing({ enabled: false, days: {} }, localDateKey(Date.now()));
+      }
+      return this.usage.view();
+    });
+
+    ipcMain.handle('wellbeing:setEnabled', (event, value: unknown): OkResult => {
+      if (!fromApp(event) || typeof value !== 'boolean') return { ok: false };
+      this.usage.setEnabled(value);
+      return { ok: true };
+    });
+
+    ipcMain.handle('wellbeing:clear', (event): OkResult => {
+      if (!fromApp(event)) return { ok: false };
+      this.usage.clear();
+      return { ok: true };
+    });
+
     // The export shows the payload in the Den before anything is written, so
     // "your data" is never a mystery. Nothing here is secret: it is the same
     // JSON the save file holds.
@@ -2089,7 +2126,7 @@ export class MochiController {
 
   /** The exact bytes an export writes. No paths, no secrets. */
   private exportPayload(): string {
-    const { pet, focus, settings, hasSeenWelcome } = this.store.state;
+    const { pet, focus, settings, hasSeenWelcome, wellbeing, agents } = this.store.state;
     return JSON.stringify(
       {
         kind: 'mochi-data-export',
@@ -2099,6 +2136,8 @@ export class MochiController {
         focus,
         settings,
         hasSeenWelcome,
+        wellbeing,
+        agents,
       },
       null,
       2,
@@ -2109,6 +2148,7 @@ export class MochiController {
   private resetAll(): void {
     const fresh = defaultPersistedState(localDateKey(Date.now()));
     this.store.state = fresh;
+    this.usage.noteResume();
     this.store.flush();
 
     this.brain = new PetBrain({ now: Date.now() });

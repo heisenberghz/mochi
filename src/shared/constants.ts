@@ -184,6 +184,44 @@ export const WELLBEING_MAX_APPS_PER_DAY = 200;
 /** How many finished coding-tool runs are remembered. */
 export const AGENT_SESSION_LIMIT = 200;
 
+/** How often Mochi notices which app is in front. */
+export const USAGE_POLL_INTERVAL_MS = 5000;
+/** After this long without input, the time belongs to Away, not to an app. */
+export const USAGE_IDLE_SECONDS = 60;
+/** How often the collected time is written to the save file. */
+export const USAGE_FLUSH_INTERVAL_MS = 60_000;
+export const WELLBEING_WEEK_DAYS = 7;
+export const WELLBEING_MONTH_DAYS = 30;
+export const WELLBEING_TOP_APPS = 5;
+
+/**
+ * Friendly names for the apps Mochi is most likely to see. Anything else keeps
+ * its executable name, tidied up. Neither titles nor paths are ever saved.
+ */
+export const APP_LABELS: Readonly<Record<string, string>> = {
+  'code.exe': 'Visual Studio Code',
+  'chrome.exe': 'Chrome',
+  'msedge.exe': 'Edge',
+  'firefox.exe': 'Firefox',
+  'explorer.exe': 'File Explorer',
+  'opencode.exe': 'OpenCode',
+  'claude.exe': 'Claude',
+  'gemini.exe': 'Gemini',
+  'antigravity.exe': 'Antigravity',
+  'freebuff.exe': 'freebuff',
+  'codebuff.exe': 'Codebuff',
+  'cmd.exe': 'Command Prompt',
+  'powershell.exe': 'PowerShell',
+  'pwsh.exe': 'PowerShell',
+  'windowsterminal.exe': 'Windows Terminal',
+  'discord.exe': 'Discord',
+  'slack.exe': 'Slack',
+  'spotify.exe': 'Spotify',
+  'notion.exe': 'Notion',
+  'obsidian.exe': 'Obsidian',
+  'steam.exe': 'Steam',
+};
+
 /** Which tools Mochi watches by default. All can be switched off in Settings. */
 export const DEFAULT_AGENT_WATCH = {
   opencode: true,

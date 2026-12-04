@@ -11,6 +11,7 @@ import type {
   Point,
   Settings,
   SettingsResult,
+  WellbeingView,
 } from '../shared/types';
 
 function onState(cb: (snapshot: AppSnapshot) => void): () => void {
@@ -81,6 +82,10 @@ const api: MochiApi = {
   setPetVisible: (visible: boolean) =>
     ipcRenderer.invoke('window:setPetVisible', visible) as Promise<OkResult>,
   getInsights: () => ipcRenderer.invoke('insights:get') as Promise<InsightsView>,
+  getWellbeing: () => ipcRenderer.invoke('wellbeing:get') as Promise<WellbeingView>,
+  setWellbeingEnabled: (enabled: boolean) =>
+    ipcRenderer.invoke('wellbeing:setEnabled', enabled) as Promise<OkResult>,
+  clearWellbeing: () => ipcRenderer.invoke('wellbeing:clear') as Promise<OkResult>,
   getExportPayload: () => ipcRenderer.invoke('data:exportPayload') as Promise<string>,
   exportData: () =>
     ipcRenderer.invoke('data:exportSave') as Promise<OkResult & { path?: string }>,

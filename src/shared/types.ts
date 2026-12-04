@@ -157,6 +157,42 @@ export interface WellbeingState {
   days: Record<string, WellbeingDay>;
 }
 
+export interface UsageDaySummary {
+  dayKey: string;
+  totalMs: number;
+  activeMs: number;
+  awayMs: number;
+}
+
+export interface UsageApp {
+  key: string;
+  label: string;
+  ms: number;
+}
+
+export interface UsageRange {
+  totalMs: number;
+  activeMs: number;
+  awayMs: number;
+  /** Oldest day first, with zeros for days Mochi was not running. */
+  days: UsageDaySummary[];
+  topApps: UsageApp[];
+  /** 24 hourly active-time totals, oldest hour first. */
+  hours: number[];
+  /** The busiest hour (0-23), or null when nothing has been recorded. */
+  busiestHour: number | null;
+}
+
+export interface WellbeingView {
+  enabled: boolean;
+  today: WellbeingDay;
+  week: UsageRange;
+  month: UsageRange;
+  /** Today compared with yesterday, in milliseconds. Negative means less time. */
+  deltaMs: number;
+  empty: boolean;
+}
+
 export type AgentSource = 'opencode' | 'antigravity' | 'claude' | 'freebuff' | 'process';
 export type AgentConfidence = 'exact' | 'strong' | 'guess';
 export type AgentOutcome = 'done' | 'failed' | 'abandoned';
@@ -247,6 +283,12 @@ export interface MochiApi {
   onSound(cb: (sound: { kind: 'chime' }) => void): () => void;
   /** The Insights tab's numbers, worked out from the saved history. */
   getInsights(): Promise<InsightsView>;
+  /** The Time tab's numbers, worked out from the app-time history. */
+  getWellbeing(): Promise<WellbeingView>;
+  /** Turn app-time tracking on or off. */
+  setWellbeingEnabled(enabled: boolean): Promise<OkResult>;
+  /** Erase app-time history. The pet and everything else is left alone. */
+  clearWellbeing(): Promise<OkResult>;
   /** The exact payload an export would write, as pretty JSON. */
   getExportPayload(): Promise<string>;
   /** Ask for a path, then write the export there. */

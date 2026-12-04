@@ -138,20 +138,25 @@ There is still **no screen for it** — that is step 4.
 
 ### Step 4 — The Time screen
 
-- [ ] Add a **Time** tab in the Den, between Focus and Insights.
-- [ ] Show: total time today, active vs Away, your top three apps as bars,
+- [x] Add a **Time** tab in the Den, between Focus and Insights.
+- [x] Show: total time today, active vs Away, your top three apps as bars,
       a 7-day bar chart, and a strip showing which hours of the day you were at the PC.
 - [ ] Draw your finished focus blocks on that strip. No other app can show you
       "two good blocks, but four hours in Chrome".
-- [ ] When there is nothing yet, say "Nothing recorded yet". Never a blank box or a fake spinner.
-- [ ] Reuse the chart words from Insights so screen readers can read it too.
-- [ ] In Settings: one switch to turn tracking off, one plain sentence saying what is saved,
+- [x] When there is nothing yet, say "Nothing recorded yet". Never a blank box or a fake spinner.
+- [x] Reuse the chart words from Insights so screen readers can read it too.
+- [x] In Settings: one switch to turn tracking off, one plain sentence saying what is saved,
       and an **Erase app time** button with the same two-press safety as ending a session.
-- [ ] Use the same Paper Den colors and spacing as the rest of the Den.
-      Check it in light mode, dark mode and high contrast.
-- [ ] The design checker must say 0 problems.
-- [ ] Run the checks and look at the screen yourself in both light and dark mode.
+- [x] Use the same Paper Den colors and spacing as the rest of the Den.
+- [x] The design checker must say 0 problems.
+- [ ] Check the Time tab with your own eyes in light mode, dark mode and high contrast,
+      then tick this box. The checker cannot see everything a person can.
 - [ ] Commit message: `feat(den): the Time tab`
+
+**One honest deviation:** the hour strip currently shows a line with today's focus minutes
+and block count beside it, not blocks drawn over the hours. The save file does not record
+*which hour* a block finished in, so drawing them on the strip would be a guess. Adding that
+is a separate small piece of work (record the hour with each focus session) — not done here.
 
 ---
 
@@ -304,5 +309,10 @@ because we are adding new questions the Den can ask. Nothing old is removed.
 - **3 December 2026 — Step 3 done (not committed yet).** App time is being counted quietly in
   the background every 5 seconds, with Away for idle, lock and sleep, friendly app names,
   90-day retention, and honest Den data functions. No screen yet. Checks: typecheck 0, lint 0,
+  305/305 tests, build ok, detector 0.
+- **3 December 2026 — Step 4 done except the eyeball check (not committed yet).** The Time tab
+  exists with today's totals, 7/30-day chart, top apps, hour strip, privacy controls and honest
+  empty/loading/error states. Focus blocks are shown as a count beside the strip, not drawn over
+  the hours, because the hour of a finished block is not saved. Checks: typecheck 0, lint 0,
   305/305 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

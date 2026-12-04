@@ -275,6 +275,7 @@
 
 .grid-home,
 .grid-focus,
+.grid-time,
 .grid-insights,
 .grid-settings {
   display: grid;
@@ -340,7 +341,8 @@
   max-width: 840px;
 }
 
-.grid-insights {
+.grid-insights,
+.grid-time {
   grid-template-columns: minmax(0, 1fr);
   max-width: 840px;
 }
@@ -360,6 +362,7 @@
 
 .grid-home,
 .grid-focus,
+.grid-time,
 .grid-insights,
 .grid-locker,
 .grid-settings {
@@ -369,6 +372,7 @@
 @media (prefers-reduced-motion: reduce) {
   .grid-home,
   .grid-focus,
+  .grid-time,
   .grid-insights,
   .grid-locker,
   .grid-settings {
@@ -1246,6 +1250,86 @@
 .session-tag.is-complete {
   background: var(--accent-soft);
   color: #7c4c1c;
+}
+
+/* Time */
+
+.app-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.app-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.app-row:nth-child(odd) {
+  background: var(--track);
+}
+
+.app-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-track {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--stat-tile);
+  overflow: hidden;
+}
+
+.app-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  /* The same quiet crust as the Insights bars: data, never a second accent. */
+  background: #d36f1f;
+  transition: width 400ms ease;
+}
+
+.app-time {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 96px;
+  margin: 14px 0 10px;
+  padding: 8px 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.hour-col {
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  min-width: 0;
+}
+
+.hour-fill {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: #d36f1f;
+  transition: height 200ms ease;
 }
 
 /* Settings additions */
