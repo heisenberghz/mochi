@@ -64,6 +64,7 @@ import { monotonicNow, systemFocusClock } from './clock';
 import { clampPlacement, clampToDisplay, createDenWindow, createPetWindow } from './windows';
 import { isRealFullScreen } from './fullscreen-detector';
 import { UsageTracker, windowsUsageProbe } from './usage-tracker';
+import { CaptureSession } from './capture';
 
 const SETTINGS_KEYS: (keyof Settings)[] = [
   'petName',
@@ -207,6 +208,8 @@ export class MochiController {
   private focus: FocusTimer;
   /** Quietly counts which app is in front. Never reads a window title. */
   private readonly usage: UsageTracker;
+  /** One drag-to-copy screen capture at a time. */
+  private readonly capture: CaptureSession;
 
   private behaviorTimer: NodeJS.Timeout | null = null;
   private focusTimer: NodeJS.Timeout | null = null;
@@ -254,6 +257,13 @@ export class MochiController {
     // ready for the user to pick up or abandon.
     this.focus.restore(this.store.state.focus);
     this.usage = new UsageTracker(store, windowsUsageProbe);
+    this.capture = new CaptureSession((text, sticky) => {
+      this.showBubble({
+        id: `capture-${Date.now()}`,
+        text,
+        durationMs: sticky ? 6000 : 2500,
+      });
+    });
     this.welcome = !store.state.hasSeenWelcome;
   }
 
@@ -841,6 +851,7 @@ export class MochiController {
   stop(): void {
     this.isQuitting = true;
     this.usage.stop();
+    this.capture.stop();
     this.persistNow();
     if (this.behaviorTimer) clearInterval(this.behaviorTimer);
     if (this.focusTimer) clearInterval(this.focusTimer);
@@ -1585,6 +1596,12 @@ export class MochiController {
         },
       },
       { type: 'separator' },
+      {
+        label: 'Take a screenshot',
+        click: () => {
+          void this.capture.begin();
+        },
+      },
       { label: 'Open Den', click: () => this.openDen() },
       { label: 'Hide Mochi', click: () => this.hidePet() },
       { label: 'Quit Mochi', click: () => app.quit() },
@@ -1682,6 +1699,12 @@ export class MochiController {
         },
       },
       { type: 'separator' },
+      {
+        label: 'Take a screenshot',
+        click: () => {
+          void this.capture.begin();
+        },
+      },
       { label: 'Open Den', click: () => this.openDen() },
       {
         label: this.petWindow?.isVisible() ? 'Hide Mochi' : 'Show Mochi',
@@ -1931,6 +1954,21 @@ export class MochiController {
       return { ok: true };
     });
 
+    // A capture window may only answer capture calls — it never gets the
+    // Den's doors to settings, export or reset.
+    ipcMain.handle(
+      'capture:commit',
+      async (event, displayId: unknown, rect: unknown): Promise<OkResult> => {
+        if (!this.capture.isSender(event.sender.id)) return { ok: false };
+        return this.capture.commit(displayId, rect);
+      },
+    );
+
+    ipcMain.handle('capture:cancel', (event): OkResult => {
+      if (!this.capture.isSender(event.sender.id)) return { ok: false };
+      return this.capture.cancel();
+    });
+
     // The export shows the payload in the Den before anything is written, so
     // "your data" is never a mystery. Nothing here is secret: it is the same
     // JSON the save file holds.
@@ -1997,7 +2035,8 @@ export class MochiController {
   }
 
   /**
-   * Global hotkeys: toggle the pet, start or pause focus, open the Den.
+   * Global hotkeys: toggle the pet, start or pause focus, open the Den,
+   * or begin a region screenshot.
    *
    * Registration failure is never fatal. The accelerator another program has
    * taken is reported to the Den, and the action stays reachable from the tray.
@@ -2012,6 +2051,12 @@ export class MochiController {
       [HOTKEY_DEFAULTS.pet, () => this.togglePet()],
       [HOTKEY_DEFAULTS.focus, () => this.hotkeyFocus()],
       [HOTKEY_DEFAULTS.den, () => this.openDen()],
+      [
+        HOTKEY_DEFAULTS.screenshot,
+        () => {
+          void this.capture.begin();
+        },
+      ],
     ];
 
     for (const [accelerator, action] of bindings) {

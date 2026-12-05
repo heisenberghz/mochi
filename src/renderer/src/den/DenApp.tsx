@@ -1857,6 +1857,9 @@ const [highContrast, setHighContrast] = useState(false);
                     <li>
                       <kbd>{HOTKEY_DEFAULTS.den}</kbd> Open the Den
                     </li>
+                    <li>
+                      <kbd>{HOTKEY_DEFAULTS.screenshot}</kbd> Take a screenshot
+                    </li>
                   </ul>
                 ) : null}
                 {snapshot.hotkeyConflicts.length > 0 ? (

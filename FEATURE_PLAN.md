@@ -166,21 +166,25 @@ The trick: take the picture **before** showing the dimmed selection screen.
 Otherwise we photograph our own dim layer, like taking a photo of a window and getting the
 window reflection.
 
-- [ ] Add one place in the app that takes a picture of a screen at full size.
-- [ ] Add simple, testable maths for turning your drag into a rectangle, including moving
+- [x] Add one place in the app that takes a picture of a screen at full size.
+- [x] Add simple, testable maths for turning your drag into a rectangle, including moving
       between screens with different text sizes.
-- [ ] Add a new small window that shows the frozen picture, dimmed, with a box you can drag.
+- [x] Add a new small window that shows the frozen picture, dimmed, with a box you can drag.
       Enter takes everything, Escape cancels.
-- [ ] Make one of these windows per monitor. The first drag wins; the rest close together.
-- [ ] Copy the result to the Windows clipboard. Mochi says "Copied".
+- [x] Make one of these windows per monitor. The first drag wins; the rest close together.
+- [x] Copy the result to the Windows clipboard. Mochi says "Copied".
       If it fails, say so plainly instead of doing nothing.
-- [ ] Add **Take a screenshot** to the menu you already get by right-clicking Mochi.
+- [x] Add **Take a screenshot** to the menu you already get by right-clicking Mochi.
       The menu closes before the picture is taken, so it is not in the picture.
-- [ ] Add `Ctrl+Alt+S` as a shortcut, and show it in the Den's shortcut list.
+- [x] Add `Ctrl+Alt+S` as a shortcut, and show it in the Den's shortcut list.
 - [ ] Try it at 100%, 125% and 150% text size, and with two monitors.
       Some protected video windows may come out black — say that honestly if it happens.
-- [ ] Run the checks.
+- [x] Run the checks.
 - [ ] Commit message: `feat(screenshot): region capture to the clipboard from Mochi's menu`
+
+**Note:** Electron 44 no longer has the old one-line clipboard image call. The app now uses
+its newer clipboard item API. That is why the picture is copied as a real PNG item, which
+Windows apps can paste. The scaling and two-monitor check still needs your eyes.
 
 ---
 
@@ -315,4 +319,8 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   empty/loading/error states. Focus blocks are shown as a count beside the strip, not drawn over
   the hours, because the hour of a finished block is not saved. Checks: typecheck 0, lint 0,
   305/305 tests, build ok, detector 0.
+- **4 December 2026 — Step 5 done except the scaling check (not committed yet).** Right-click
+  Mochi → Take a screenshot (also Ctrl+Alt+S and the tray menu). The screen is captured before
+  the dimmed selection windows appear; drag a box, Enter takes all, Escape cancels, and the
+  image goes to the clipboard. Checks: typecheck 0, lint 0, 312/312 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

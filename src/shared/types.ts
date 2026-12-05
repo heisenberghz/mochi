@@ -183,6 +183,25 @@ export interface UsageRange {
   busiestHour: number | null;
 }
 
+/** A frozen screen shown in a selection window. Sizes are in display pixels. */
+export interface CaptureFrame {
+  displayId: number;
+  dataUrl: string;
+  /** The display's size in DIPs — the coordinate space the selection uses. */
+  width: number;
+  height: number;
+  /** The captured image's real size in physical pixels. */
+  imageWidth: number;
+  imageHeight: number;
+}
+
+export interface CaptureRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface WellbeingView {
   enabled: boolean;
   today: WellbeingDay;
@@ -281,6 +300,12 @@ export interface MochiApi {
   setPetVisible(visible: boolean): Promise<OkResult>;
   /** Listen for a sound the main process asks the pet to play. */
   onSound(cb: (sound: { kind: 'chime' }) => void): () => void;
+  /** The frozen screen a capture window should show. */
+  onCaptureFrame(cb: (frame: CaptureFrame) => void): () => void;
+  /** Copy the chosen region. The rectangle is in display-independent pixels. */
+  captureCommit(displayId: number, rect: CaptureRect): Promise<OkResult>;
+  /** Close the capture windows without copying anything. */
+  captureCancel(): Promise<OkResult>;
   /** The Insights tab's numbers, worked out from the saved history. */
   getInsights(): Promise<InsightsView>;
   /** The Time tab's numbers, worked out from the app-time history. */

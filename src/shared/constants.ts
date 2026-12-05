@@ -263,6 +263,7 @@ export const HOTKEY_DEFAULTS = {
   pet: 'Ctrl+Alt+P',
   focus: 'Ctrl+Alt+F',
   den: 'Ctrl+Alt+D',
+  screenshot: 'Ctrl+Alt+S',
 } as const;
 
 /**

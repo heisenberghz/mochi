@@ -9,7 +9,7 @@ import type { Store } from './store';
 
 const isDev = !app.isPackaged;
 
-function rendererUrl(surface: 'pet' | 'den'): string {
+function rendererUrl(surface: 'pet' | 'den' | 'capture'): string {
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
   if (devUrl) {
     const url = new URL(devUrl);
@@ -19,14 +19,20 @@ function rendererUrl(surface: 'pet' | 'den'): string {
   return '';
 }
 
-export function loadSurface(win: BrowserWindow, surface: 'pet' | 'den'): void {
+export function loadSurface(
+  win: BrowserWindow,
+  surface: 'pet' | 'den' | 'capture',
+  extra: Record<string, string> = {},
+): void {
   const dev = rendererUrl(surface);
   if (dev) {
-    void win.loadURL(dev);
+    const url = new URL(dev);
+    for (const [key, value] of Object.entries(extra)) url.searchParams.set(key, value);
+    void win.loadURL(url.toString());
     return;
   }
   void win.loadFile(join(__dirname, '../renderer/index.html'), {
-    query: { surface },
+    query: { surface, ...extra },
   });
 }
 

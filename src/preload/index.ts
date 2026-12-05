@@ -2,6 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   AppSnapshot,
   BubbleSpec,
+  CaptureFrame,
+  CaptureRect,
   FocusAction,
   FocusConfig,
   FocusConfigResult,
@@ -38,6 +40,14 @@ function onSound(cb: (sound: { kind: 'chime' }) => void): () => void {
   return () => ipcRenderer.removeListener('pet:sound', listener);
 }
 
+function onCaptureFrame(cb: (frame: CaptureFrame) => void): () => void {
+  const listener = (_event: Electron.IpcRendererEvent, frame: CaptureFrame): void => {
+    cb(frame);
+  };
+  ipcRenderer.on('capture:frame', listener);
+  return () => ipcRenderer.removeListener('capture:frame', listener);
+}
+
 function focus(action: FocusAction): Promise<OkResult> {
   switch (action) {
     case 'start':
@@ -59,6 +69,10 @@ const api: MochiApi = {
   onState,
   onBubble,
   onSound,
+  onCaptureFrame,
+  captureCommit: (displayId: number, rect: CaptureRect) =>
+    ipcRenderer.invoke('capture:commit', displayId, rect) as Promise<OkResult>,
+  captureCancel: () => ipcRenderer.invoke('capture:cancel') as Promise<OkResult>,
   ackWelcome: () => ipcRenderer.invoke('app:ackWelcome') as Promise<OkResult>,
   setReducedMotion: (active: boolean) =>
     ipcRenderer.invoke('window:setReducedMotion', active) as Promise<OkResult>,
