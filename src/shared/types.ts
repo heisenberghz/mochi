@@ -215,6 +215,19 @@ export interface WellbeingView {
 export type AgentSource = 'opencode' | 'antigravity' | 'claude' | 'freebuff' | 'process';
 export type AgentConfidence = 'exact' | 'strong' | 'guess';
 export type AgentOutcome = 'done' | 'failed' | 'abandoned';
+export type AgentState = 'starting' | 'working' | 'waiting' | 'done' | 'failed';
+
+export interface AgentView {
+  state: AgentState;
+  source: AgentSource;
+  label: string;
+  /** When this particular state began, in wall-clock ms. */
+  sinceMs: number;
+  /** When the whole run began. */
+  startedMs: number;
+  confidence: AgentConfidence;
+}
+
 /** The universal process watcher is a fallback, not a tool you can switch on. */
 export type WatchableAgent = Exclude<AgentSource, 'process'>;
 
@@ -243,6 +256,8 @@ export interface AppSnapshot {
   recovery: RecoveryNotice | null;
   /** Global hotkeys that failed to register, with the accelerator shown. */
   hotkeyConflicts: string[];
+  /** Whatever the watched coding tools are doing right now, if anything. */
+  agent: AgentView | null;
 }
 
 export interface BubbleAction {

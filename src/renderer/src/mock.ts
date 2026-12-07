@@ -46,6 +46,7 @@ export function mockSnapshot(): AppSnapshot {
     welcome: true,
     recovery: null,
     hotkeyConflicts: [],
+    agent: null,
   };
 }
 

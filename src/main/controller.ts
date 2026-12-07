@@ -65,6 +65,7 @@ import { clampPlacement, clampToDisplay, createDenWindow, createPetWindow } from
 import { isRealFullScreen } from './fullscreen-detector';
 import { UsageTracker, windowsUsageProbe } from './usage-tracker';
 import { CaptureSession } from './capture';
+import { AgentMonitor } from './agents/monitor';
 
 const SETTINGS_KEYS: (keyof Settings)[] = [
   'petName',
@@ -210,6 +211,8 @@ export class MochiController {
   private readonly usage: UsageTracker;
   /** One drag-to-copy screen capture at a time. */
   private readonly capture: CaptureSession;
+  /** What the watched coding tools are doing, from imperfect local signals. */
+  private readonly agentMonitor: AgentMonitor;
 
   private behaviorTimer: NodeJS.Timeout | null = null;
   private focusTimer: NodeJS.Timeout | null = null;
@@ -264,6 +267,11 @@ export class MochiController {
         durationMs: sticky ? 6000 : 2500,
       });
     });
+    this.agentMonitor = new AgentMonitor(
+      store,
+      () => this.broadcast(),
+      !smoke,
+    );
     this.welcome = !store.state.hasSeenWelcome;
   }
 
@@ -851,6 +859,7 @@ export class MochiController {
   stop(): void {
     this.isQuitting = true;
     this.usage.stop();
+    this.agentMonitor.stop();
     this.capture.stop();
     this.persistNow();
     if (this.behaviorTimer) clearInterval(this.behaviorTimer);
@@ -900,6 +909,7 @@ export class MochiController {
       // A smoke run drives the pet itself; a live app would only make its
       // expected numbers flaky.
       this.usage.start();
+      this.agentMonitor.start();
     }
     this.behaviorTick();
     this.focusTick();
@@ -1207,6 +1217,7 @@ export class MochiController {
       welcome: this.welcome,
       recovery: this.store.recovery,
       hotkeyConflicts: [...this.hotkeyConflicts],
+      agent: this.agentMonitor.getView(),
     };
   }
 
@@ -2194,6 +2205,7 @@ export class MochiController {
     const fresh = defaultPersistedState(localDateKey(Date.now()));
     this.store.state = fresh;
     this.usage.noteResume();
+    this.agentMonitor.clear();
     this.store.flush();
 
     this.brain = new PetBrain({ now: Date.now() });

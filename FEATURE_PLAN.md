@@ -193,23 +193,27 @@ Windows apps can paste. The scaling and two-monitor check still needs your eyes.
 This is like a detective with three levels of certainty. We tell the truth about which level
 we are at instead of pretending we know.
 
-- [ ] Add one small "brain" for the states: off, starting, working, needs you, finished, failed.
+- [x] Add one small "brain" for the states: off, starting, working, needs you, finished, failed.
       Wait a moment before changing her mind, so one quiet second does not look like "needs you".
       Say "finished" only once per run.
-- [ ] Add three simple watchers. If one breaks, it quietly falls back to the next one:
+- [x] Add two working watchers, with a third deliberately left for later:
   1. **Watch the programs** — see if OpenCode, Codebuff, Claude, Gemini or Antigravity is running
      and busy. This always works, but it is a guess about "needs you".
   2. **Watch their own files** — OpenCode, Antigravity and Claude each write files while working.
      A growing file means working; quiet after that means finished. This is stronger.
-  3. **Optional add-on for OpenCode** — a tiny file in your OpenCode settings that tells Mochi
-     exactly when a task finishes or asks a question. Off by default, your choice.
-- [ ] Do **not** use OpenCode's private web address. I tried it: it refuses our password.
+  3. Optional add-on for OpenCode — still to be wired in step 7, when Mochi has a place to
+     receive its events. Nothing is added to your OpenCode config automatically.
+- [x] Do **not** use OpenCode's private web address. I tried it: it refuses our password.
       Depending on it would break whenever OpenCode updates.
-- [ ] Add the current tool state to what Mochi knows, so both windows can see it.
-- [ ] Save a short history of tool runs, newest first, at most 200.
-- [ ] Tests: every state change, the waiting-before-changing rule, and each watcher failing safely.
-- [ ] Run the checks.
+- [x] Add the current tool state to what Mochi knows, so both windows can see it.
+- [x] Save a short history of tool runs, newest first, at most 200.
+- [x] Tests: every state change, the waiting-before-changing rule, and each watcher failing safely.
+- [x] Run the checks.
 - [ ] Commit message: `feat(agents): detect coding agent activity with tiered confidence`
+
+**Checked on the real PC:** the Windows process list returned 308 processes, found VS Code,
+and read its CPU time. So the process watcher has real data to work with. The optional exact
+OpenCode add-on is not built yet; until step 7, "needs you" stays worded as a guess.
 
 ---
 
@@ -323,4 +327,9 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   Mochi → Take a screenshot (also Ctrl+Alt+S and the tray menu). The screen is captured before
   the dimmed selection windows appear; drag a box, Enter takes all, Escape cancels, and the
   image goes to the clipboard. Checks: typecheck 0, lint 0, 312/312 tests, build ok, detector 0.
+- **6 December 2026 — Step 6 done (not committed yet).** A pure state machine turns watcher
+  reports into starting/working/waiting/done, with debounce and one ending per run. Two watchers
+  (process + CPU, and tool log files) feed it with explicit confidence. Real-PC check found
+  308 processes and read VS Code's CPU time. Checks: typecheck 0, lint 0, 327/327 tests,
+  build ok, detector 0. No pet behaviour or screen yet — that is step 7.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

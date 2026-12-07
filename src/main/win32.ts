@@ -34,6 +34,7 @@ const MONITOR_DEFAULTTONEAREST = 2;
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 /** 32k UTF-16 units is far beyond Windows' own maximum path length. */
 const PATH_BUFFER_CHARS = 32_768;
+const TH32CS_SNAPPROCESS = 0x0000_0002;
 
 interface Bindings {
   rectType: unknown;
@@ -51,6 +52,22 @@ interface Bindings {
   processImageName(handle: unknown, flags: number, buffer: string[], size: number[]): boolean;
   lastInput(info: object): boolean;
   tickCount(): number;
+  processSnapshot(flags: number, pid: number): unknown;
+  processFirst(snapshot: unknown, entry: object): boolean;
+  processNext(snapshot: unknown, entry: object): boolean;
+  processTimes(
+    handle: unknown,
+    creation: object,
+    exit: object,
+    kernel: object,
+    user: object,
+  ): boolean;
+  processEntryType: unknown;
+}
+
+export interface RunningProcess {
+  pid: number;
+  name: string;
 }
 
 let bindings: Bindings | null = null;
@@ -82,6 +99,23 @@ function loadBindings(): Bindings | null {
     const LASTINPUTINFO = koffi.struct('MochiLastInputInfo', {
       cbSize: 'uint32_t',
       dwTime: 'uint32_t',
+    });
+    // The type name is registered for the GetProcessTimes prototype below.
+    koffi.struct('MochiFileTime', {
+      low: 'uint32_t',
+      high: 'uint32_t',
+    });
+    const PROCESSENTRY = koffi.struct('MochiProcessEntry', {
+      dwSize: 'uint32_t',
+      cntUsage: 'uint32_t',
+      th32ProcessID: 'uint32_t',
+      th32DefaultHeapID: 'uintptr_t',
+      th32ModuleID: 'uint32_t',
+      cntThreads: 'uint32_t',
+      th32ParentProcessID: 'uint32_t',
+      pcPriClassBase: 'int32_t',
+      dwFlags: 'uint32_t',
+      szExeFile: koffi.array('char16', 260, 'String'),
     });
 
     bindings = {
@@ -116,6 +150,19 @@ function loadBindings(): Bindings | null {
         'bool __stdcall GetLastInputInfo(_Inout_ MochiLastInputInfo *info)',
       ),
       tickCount: kernel32.func('uint32_t __stdcall GetTickCount()'),
+      processSnapshot: kernel32.func(
+        'void * __stdcall CreateToolhelp32Snapshot(uint32_t flags, uint32_t pid)',
+      ),
+      processFirst: kernel32.func(
+        'bool __stdcall Process32FirstW(void *snapshot, _Inout_ MochiProcessEntry *entry)',
+      ),
+      processNext: kernel32.func(
+        'bool __stdcall Process32NextW(void *snapshot, _Inout_ MochiProcessEntry *entry)',
+      ),
+      processTimes: kernel32.func(
+        'bool __stdcall GetProcessTimes(void *process, _Out_ MochiFileTime *creation, _Out_ MochiFileTime *exit, _Out_ MochiFileTime *kernel, _Out_ MochiFileTime *user)',
+      ),
+      processEntryType: PROCESSENTRY,
     };
     return bindings;
   } catch {
@@ -243,5 +290,65 @@ export function foregroundWindowInfo(hwnd?: unknown): ForegroundWindowInfo | nul
     };
   } catch {
     return null;
+  }
+}
+
+/** Every running process name, or null if Windows will not provide a list. */
+export function runningProcesses(): RunningProcess[] | null {
+  const api = loadBindings();
+  if (!api) return null;
+  const snapshot = api.processSnapshot(TH32CS_SNAPPROCESS, 0);
+  if (!snapshot || Number(snapshot) === -1) return null;
+
+  const result: RunningProcess[] = [];
+  try {
+    const entry = { dwSize: koffi.sizeof(api.processEntryType as never) };
+    if (!api.processFirst(snapshot, entry)) return null;
+    do {
+      const name = trimNul((entry as { szExeFile?: unknown }).szExeFile);
+      const pid = Number((entry as { th32ProcessID?: number }).th32ProcessID ?? 0);
+      if (name && pid > 0) result.push({ pid, name });
+    } while (api.processNext(snapshot, entry));
+    return result;
+  } catch {
+    return null;
+  } finally {
+    try {
+      api.closeHandle(snapshot);
+    } catch {
+      // A snapshot handle we cannot close is released when the process exits.
+    }
+  }
+}
+
+/** Total time a process has spent on the CPU, in milliseconds. Null on denial. */
+export function processCpuMs(pid: number): number | null {
+  const api = loadBindings();
+  if (!api || !Number.isInteger(pid) || pid <= 0) return null;
+  let handle: unknown = null;
+  try {
+    handle = api.openProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+    if (!handle) return null;
+    const creation = {};
+    const exit = {};
+    const kernel = {};
+    const user = {};
+    if (!api.processTimes(handle, creation, exit, kernel, user)) return null;
+    const ticks = (value: object): bigint => {
+      const parts = value as { low?: number; high?: number };
+      return (BigInt(parts.high ?? 0) << 32n) | BigInt(parts.low ?? 0);
+    };
+    const total100ns = ticks(kernel) + ticks(user);
+    return Number(total100ns / 10_000n);
+  } catch {
+    return null;
+  } finally {
+    if (handle) {
+      try {
+        api.closeHandle(handle);
+      } catch {
+        // Nothing useful to do with a handle we cannot close.
+      }
+    }
   }
 }

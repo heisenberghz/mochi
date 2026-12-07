@@ -222,6 +222,24 @@ export const APP_LABELS: Readonly<Record<string, string>> = {
   'steam.exe': 'Steam',
 };
 
+/** Names shown in the Den for each watched tool. */
+export const AGENT_LABELS: Readonly<Record<string, string>> = {
+  opencode: 'OpenCode',
+  antigravity: 'Antigravity',
+  claude: 'Claude',
+  freebuff: 'freebuff',
+  codebuff: 'Codebuff',
+  gemini: 'Gemini',
+  process: 'A coding tool',
+};
+
+/** A state change must hold this long before a second one is believed. */
+export const AGENT_MIN_DWELL_MS = 5000;
+/** A process with no CPU time for this long may be waiting for the user. */
+export const AGENT_IDLE_MS = 20_000;
+/** How often the watchers look for changes. */
+export const AGENT_POLL_INTERVAL_MS = 2000;
+
 /** Which tools Mochi watches by default. All can be switched off in Settings. */
 export const DEFAULT_AGENT_WATCH = {
   opencode: true,
