@@ -450,6 +450,47 @@
   animation: mochi-poke 0.42s ease-out;
 }
 
+/* A coding tool is running: a quiet tag above the sprite, never a new pose. */
+.agent-chip {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  transform: translateX(-50%);
+  border: 1px solid #e4dacb;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #2a2622;
+  box-shadow: 0 4px 12px rgba(42, 38, 34, 0.12);
+  font: 600 10.5px 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.agent-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #776c5f;
+}
+
+.agent-chip-dot.state-starting,
+.agent-chip-dot.state-working {
+  background: #e07a2b;
+}
+
+.agent-chip-dot.state-waiting {
+  background: #a14112;
+}
+
+.agent-chip-dot.state-done {
+  background: #6e9a6a;
+}
+
 /* Bubble */
 .bubble {
   position: absolute;

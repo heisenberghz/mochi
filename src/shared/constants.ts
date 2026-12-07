@@ -175,7 +175,7 @@ export const FOCUS_BREAK_XP = 2;
  * The schema version this build writes. Bump it whenever the persisted shape
  * changes, and add a migration for the previous version.
  */
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 /** How much app-time history the save file keeps. */
 export const WELLBEING_RETENTION_DAYS = 90;
@@ -222,6 +222,15 @@ export const APP_LABELS: Readonly<Record<string, string>> = {
   'steam.exe': 'Steam',
 };
 
+/** Short words for the agent states, used beside the pet and in the Den. */
+export const AGENT_STATE_LABEL: Readonly<Record<string, string>> = {
+  starting: 'starting',
+  working: 'working',
+  waiting: 'needs you',
+  done: 'finished',
+  failed: 'stopped',
+};
+
 /** Names shown in the Den for each watched tool. */
 export const AGENT_LABELS: Readonly<Record<string, string>> = {
   opencode: 'OpenCode',
@@ -239,6 +248,8 @@ export const AGENT_MIN_DWELL_MS = 5000;
 export const AGENT_IDLE_MS = 20_000;
 /** How often the watchers look for changes. */
 export const AGENT_POLL_INTERVAL_MS = 2000;
+/** Two alerts about the same agent must never land close together. */
+export const AGENT_ALERT_GAP_MS = 60_000;
 
 /** Which tools Mochi watches by default. All can be switched off in Settings. */
 export const DEFAULT_AGENT_WATCH = {

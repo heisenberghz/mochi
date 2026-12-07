@@ -219,20 +219,26 @@ OpenCode add-on is not built yet; until step 7, "needs you" stays worded as a gu
 
 ### Step 7 — Mochi reacts and tells you
 
-- [ ] When a tool finishes or needs you, and its window is not the one you are looking at:
+- [x] When a tool finishes or needs you, and its window is not the one you are looking at:
       show a Windows notification, make Mochi speak, and play the soft chime if sound is on.
-- [ ] Quiet hours still work. Do not repeat the same alert over and over.
-- [ ] Mochi uses poses she already has: busy pose while working, wave when she needs you,
+- [x] Quiet hours still work. Do not repeat the same alert over and over.
+- [x] Mochi uses poses she already has: busy pose while working, wave when she needs you,
       celebrate when it is done. Add a small text tag beside her: "OpenCode · 4m".
       Do not change the picture file.
-- [ ] On the Den's Home tab: a small card "OpenCode · working · 4m".
+- [x] On the Den's Home tab: a small card "OpenCode · working · 4m".
       Clicking it takes you to the tool history in Time.
-- [ ] In Time: today's tool runs with how long they took and how they ended.
-- [ ] In Settings: which tools to watch, whether to alert, and a short note about the
+- [x] In Time: today's tool runs with how long they took and how they ended.
+- [x] In Settings: which tools to watch, whether to alert, and a short note about the
       optional OpenCode add-on.
-- [ ] Design checker 0 problems. Check light, dark and high contrast.
-- [ ] Run the checks.
+- [x] Design checker 0 problems.
+- [ ] Check the pet tag, the Home card and the Settings switches with your own eyes in
+      light, dark and high contrast, then tick this box.
+- [x] Run the checks.
 - [ ] Commit message: `feat(den): agent status on Home and in Time`
+
+**Two honest notes:** the save file moved to version 7 to store the notification switch;
+older files gain it with the choice set to "on". The exact OpenCode add-on is still not
+available, so the Settings text says so plainly instead of offering a switch that does nothing.
 
 ---
 
@@ -332,4 +338,8 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   (process + CPU, and tool log files) feed it with explicit confidence. Real-PC check found
   308 processes and read VS Code's CPU time. Checks: typecheck 0, lint 0, 327/327 tests,
   build ok, detector 0. No pet behaviour or screen yet — that is step 7.
+- **7 December 2026 — Step 7 done except the eyeball check (not committed yet).** Mochi uses
+  her existing poses and a small status tag, alerts only when you are in another app and only
+  once per event, and the Den has a Home card, tool-run history and watch/notify switches.
+  Save file is version 7. Checks: typecheck 0, lint 0, 328/328 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

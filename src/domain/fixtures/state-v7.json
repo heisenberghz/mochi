@@ -1,0 +1,101 @@
+{
+  "version": 7,
+  "pet": {
+    "energy": 66,
+    "mood": 58,
+    "xp": 240,
+    "level": 3,
+    "facing": 1,
+    "lastSeenAt": 1772900000000,
+    "equipped": ["glasses"]
+  },
+  "placement": {
+    "x": 400,
+    "y": 300
+  },
+  "settings": {
+    "petName": "Mochi",
+    "petScale": 1,
+    "roam": true,
+    "reducedMotion": "system",
+    "sound": true,
+    "launchAtLogin": false,
+    "pauseWhenLocked": true,
+    "autoResume": false,
+    "quietHoursEnabled": true,
+    "quietStartMin": 1320,
+    "quietEndMin": 420,
+    "hideInFullscreen": true,
+    "globalHotkeys": true
+  },
+  "hasSeenWelcome": true,
+  "focus": {
+    "config": {
+      "workMin": 45,
+      "shortBreakMin": 8,
+      "longBreakMin": 20,
+      "rounds": 3,
+      "autoStartBreak": true,
+      "autoStartWork": false
+    },
+    "aggregates": {
+      "dayKey": "2026-03-09",
+      "completedToday": 2,
+      "focusedMsToday": 2700000,
+      "focusedByDay": {
+        "2026-03-09": 2700000
+      },
+      "completedByDay": {
+        "2026-03-09": 2
+      },
+      "breakByDay": {},
+      "breaksByDay": {},
+      "streakDays": 3,
+      "lastCompletedDay": "2026-03-09"
+    },
+    "sessions": [
+      {
+        "dayKey": "2026-03-09",
+        "phase": "work",
+        "focusedMs": 2700000,
+        "completed": true
+      }
+    ],
+    "active": null
+  },
+  "wellbeing": {
+    "enabled": false,
+    "days": {
+      "2026-03-09": {
+        "totalMs": 7200000,
+        "activeMs": 5400000,
+        "awayMs": 1800000,
+        "apps": {
+          "Code.exe": 3600000,
+          "chrome.exe": 1800000
+        },
+        "hours": [0, 0, 0, 0, 0, 0, 0, 0, 1800000, 1800000, 1800000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    }
+  },
+  "agents": {
+    "watch": {
+      "opencode": true,
+      "antigravity": false,
+      "claude": true,
+      "freebuff": false
+    },
+    "notify": true,
+    "exactAlerts": true,
+    "sessions": [
+      {
+        "id": "agent-1",
+        "source": "opencode",
+        "startMs": 1772900000000,
+        "endMs": 1772900600000,
+        "outcome": "done",
+        "confidence": "strong"
+      }
+    ]
+  }
+}

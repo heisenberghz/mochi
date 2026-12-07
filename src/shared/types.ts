@@ -242,9 +242,17 @@ export interface AgentSessionRecord {
 
 export interface AgentsState {
   watch: Record<WatchableAgent, boolean>;
+  /** Whether Mochi may tell the user when a tool finishes or needs them. */
+  notify: boolean;
   /** The optional OpenCode add-on, off until the user turns it on. */
   exactAlerts: boolean;
   sessions: AgentSessionRecord[];
+}
+
+export interface AgentOptions {
+  watch: Record<WatchableAgent, boolean>;
+  notify: boolean;
+  exactAlerts: boolean;
 }
 
 export interface AppSnapshot {
@@ -258,6 +266,8 @@ export interface AppSnapshot {
   hotkeyConflicts: string[];
   /** Whatever the watched coding tools are doing right now, if anything. */
   agent: AgentView | null;
+  /** Which tools are watched and whether Mochi may alert. */
+  agentOptions: AgentOptions;
 }
 
 export interface BubbleAction {
@@ -321,6 +331,12 @@ export interface MochiApi {
   captureCommit(displayId: number, rect: CaptureRect): Promise<OkResult>;
   /** Close the capture windows without copying anything. */
   captureCancel(): Promise<OkResult>;
+  /** Finished coding-tool runs from today and the days before. */
+  getAgentHistory(): Promise<AgentSessionRecord[]>;
+  setAgentWatch(source: WatchableAgent, enabled: boolean): Promise<OkResult>;
+  setAgentNotify(enabled: boolean): Promise<OkResult>;
+  /** Opt in to the exact OpenCode add-on when it is available. */
+  setAgentExactAlerts(enabled: boolean): Promise<OkResult>;
   /** The Insights tab's numbers, worked out from the saved history. */
   getInsights(): Promise<InsightsView>;
   /** The Time tab's numbers, worked out from the app-time history. */

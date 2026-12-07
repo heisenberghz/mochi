@@ -5,6 +5,7 @@ import v2Fixture from './fixtures/state-v2.json';
 import v3Fixture from './fixtures/state-v3.json';
 import v5Fixture from './fixtures/state-v5.json';
 import v6Fixture from './fixtures/state-v6.json';
+import v7Fixture from './fixtures/state-v7.json';
 import {
   migrateState,
   SchemaError,
@@ -21,7 +22,7 @@ describe('migrateState', () => {
   it('upgrades a version 1 file', () => {
     const outcome = migrateState(v1Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([2, 3, 4, 5, 6]);
+    expect(outcome.applied).toEqual([2, 3, 4, 5, 6, 7]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -247,7 +248,7 @@ describe('the version 2 to 3 migration', () => {
   it('upgrades a version 2 file', () => {
     const outcome = migrateState(v2Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([3, 4, 5, 6]);
+    expect(outcome.applied).toEqual([3, 4, 5, 6, 7]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -289,7 +290,7 @@ describe('the version 3 to 4 migration', () => {
   it('upgrades a version 3 file', () => {
     const outcome = migrateState(v3Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([4, 5, 6]);
+    expect(outcome.applied).toEqual([4, 5, 6, 7]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -335,7 +336,7 @@ describe('the version 4 to 5 migration', () => {
   it('upgrades a version 4 file', () => {
     const outcome = migrateState(v4Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([5, 6]);
+    expect(outcome.applied).toEqual([5, 6, 7]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -380,7 +381,7 @@ describe('the version 5 to 6 migration', () => {
   it('upgrades a version 5 file', () => {
     const outcome = migrateState(v5Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([6]);
+    expect(outcome.applied).toEqual([6, 7]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -404,6 +405,7 @@ describe('the version 5 to 6 migration', () => {
       claude: true,
       freebuff: true,
     });
+    expect(state.agents.notify).toBe(true);
     expect(state.agents.exactAlerts).toBe(false);
     expect(state.agents.sessions).toEqual([]);
   });
@@ -427,21 +429,27 @@ describe('the version 5 to 6 migration', () => {
 });
 
 describe('a version 6 file', () => {
-  it('changes nothing when it is migrated again', () => {
+  it('gains the notification switch without losing anything', () => {
     const outcome = migrateState(v6Fixture, TODAY);
 
+    expect(outcome.applied).toEqual([7]);
+    expect(outcome.state.agents.notify).toBe(true);
+    expect(outcome.state.agents.exactAlerts).toBe(true);
+    expect(outcome.state.wellbeing.days['2026-03-09']?.apps['Code.exe']).toBe(3_600_000);
+  });
+});
+
+describe('a version 7 file', () => {
+  it('changes nothing when it is migrated again', () => {
+    const outcome = migrateState(v7Fixture, TODAY);
+
     expect(outcome.applied).toEqual([]);
-    expect(outcome.state).toEqual(v6Fixture);
+    expect(outcome.state).toEqual(v7Fixture);
   });
 
-  it('keeps the app time and tool history it had', () => {
-    const { state } = migrateState(v6Fixture, TODAY);
-
-    expect(state.wellbeing.enabled).toBe(false);
-    expect(state.wellbeing.days['2026-03-09']?.apps['Code.exe']).toBe(3_600_000);
-    expect(state.agents.exactAlerts).toBe(true);
-    expect(state.agents.watch.antigravity).toBe(false);
-    expect(state.agents.sessions[0]?.source).toBe('opencode');
+  it('keeps a notification choice the file already made', () => {
+    const { state } = migrateState({ ...v7Fixture, agents: { ...v7Fixture.agents, notify: false } }, TODAY);
+    expect(state.agents.notify).toBe(false);
   });
 });
 
@@ -520,6 +528,7 @@ describe('sanitising the new sections', () => {
   it('falls back on bad switches, outcomes and confidence', () => {
     const result = sanitiseAgents({
       watch: { opencode: 'yes', claude: false },
+      notify: 'yes',
       exactAlerts: 'true',
       sessions: [
         { id: 'one', source: 'process', startMs: 10, outcome: 'nonsense', confidence: 'nonsense' },
@@ -528,6 +537,7 @@ describe('sanitising the new sections', () => {
 
     expect(result.watch.opencode).toBe(true);
     expect(result.watch.claude).toBe(false);
+    expect(result.notify).toBe(true);
     expect(result.exactAlerts).toBe(false);
     expect(result.sessions[0]?.outcome).toBe('abandoned');
     expect(result.sessions[0]?.confidence).toBe('guess');
@@ -539,7 +549,7 @@ describe('the whole chain', () => {
   it('takes a version 1 file all the way to the current version', () => {
     const outcome = migrateState(v1Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([2, 3, 4, 5, 6]);
+    expect(outcome.applied).toEqual([2, 3, 4, 5, 6, 7]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
     expect(outcome.state.focus.config).toEqual(FOCUS_DEFAULTS);
     expect(outcome.state.pet.lastSeenAt).toBeNull();
@@ -557,6 +567,7 @@ describe('defaultPersistedState', () => {  it('starts a fresh install with nothi
     expect(state.focus.aggregates.dayKey).toBe(TODAY);
     expect(state.focus.active).toBeNull();
     expect(state.wellbeing).toEqual({ enabled: true, days: {} });
+    expect(state.agents.notify).toBe(true);
     expect(state.agents.sessions).toEqual([]);
   });
 });

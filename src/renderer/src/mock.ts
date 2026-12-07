@@ -47,6 +47,11 @@ export function mockSnapshot(): AppSnapshot {
     recovery: null,
     hotkeyConflicts: [],
     agent: null,
+    agentOptions: {
+      watch: { opencode: true, antigravity: true, claude: true, freebuff: true },
+      notify: true,
+      exactAlerts: false,
+    },
   };
 }
 

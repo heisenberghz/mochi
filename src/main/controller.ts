@@ -32,6 +32,8 @@ import {
   FOCUS_XP_PER_MINUTE,
   HOTKEY_DEFAULTS,
   IDLE_AUTO_PAUSE_SECONDS,
+  AGENT_ALERT_GAP_MS,
+  DEFAULT_AGENT_WATCH,
   BUBBLE_INTERACTIVE_MARGIN_MS,
   CURSOR_WATCH_INTERVAL_MS,
   PET_SCALES,
@@ -44,6 +46,7 @@ import {
 import { localDateKey } from '../shared/dates';
 import { isInsideHitRegion, BUBBLE_REGION, petWindowSize } from '../shared/geometry';
 import type { PetScale } from '../shared/constants';
+import type { WatchableAgent } from '../shared/types';
 import { defaultPersistedState } from '../domain/persistence-schema';
 import type {
   AppSnapshot,
@@ -213,6 +216,8 @@ export class MochiController {
   private readonly capture: CaptureSession;
   /** What the watched coding tools are doing, from imperfect local signals. */
   private readonly agentMonitor: AgentMonitor;
+  private lastAgentState: string | null = null;
+  private lastAgentAlertAt = 0;
 
   private behaviorTimer: NodeJS.Timeout | null = null;
   private focusTimer: NodeJS.Timeout | null = null;
@@ -269,7 +274,37 @@ export class MochiController {
     });
     this.agentMonitor = new AgentMonitor(
       store,
-      () => this.broadcast(),
+      (view) => {
+        const previous = this.lastAgentState;
+        this.lastAgentState = view?.state ?? null;
+        this.broadcast();
+        if (
+          !view ||
+          !this.store.state.agents.notify ||
+          this.agentMonitor.isForeground() ||
+          isQuietHour(Date.now(), this.quietConfig())
+        ) {
+          return;
+        }
+
+        const now = Date.now();
+        const gapOk = now - this.lastAgentAlertAt >= AGENT_ALERT_GAP_MS;
+        if (
+          view.state === 'waiting' &&
+          previous !== 'waiting' &&
+          gapOk
+        ) {
+          const text =
+            view.confidence === 'guess'
+              ? `${view.label} might need you.`
+              : `${view.label} needs you.`;
+          this.notifyAgent(text);
+          this.lastAgentAlertAt = now;
+        } else if (view.state === 'done' && previous !== 'done') {
+          this.notifyAgent(`${view.label} finished.`);
+          this.lastAgentAlertAt = now;
+        }
+      },
       !smoke,
     );
     this.welcome = !store.state.hasSeenWelcome;
@@ -1218,6 +1253,11 @@ export class MochiController {
       recovery: this.store.recovery,
       hotkeyConflicts: [...this.hotkeyConflicts],
       agent: this.agentMonitor.getView(),
+      agentOptions: {
+        watch: { ...this.store.state.agents.watch },
+        notify: this.store.state.agents.notify,
+        exactAlerts: this.store.state.agents.exactAlerts,
+      },
     };
   }
 
@@ -1980,6 +2020,34 @@ export class MochiController {
       return this.capture.cancel();
     });
 
+    ipcMain.handle('agent:history', (event) => {
+      if (!fromApp(event)) return [];
+      return this.agentMonitor.sessions();
+    });
+
+    ipcMain.handle('agent:setWatch', (event, source: unknown, value: unknown): OkResult => {
+      if (!fromApp(event) || typeof value !== 'boolean') return { ok: false };
+      const allowed = Object.keys(DEFAULT_AGENT_WATCH) as WatchableAgent[];
+      if (!allowed.includes(source as WatchableAgent)) return { ok: false };
+      this.agentMonitor.setWatch(source as WatchableAgent, value);
+      this.broadcast();
+      return { ok: true };
+    });
+
+    ipcMain.handle('agent:setNotify', (event, value: unknown): OkResult => {
+      if (!fromApp(event) || typeof value !== 'boolean') return { ok: false };
+      this.agentMonitor.setNotify(value);
+      this.broadcast();
+      return { ok: true };
+    });
+
+    ipcMain.handle('agent:setExactAlerts', (event, value: unknown): OkResult => {
+      if (!fromApp(event) || typeof value !== 'boolean') return { ok: false };
+      this.agentMonitor.setExactAlerts(value);
+      this.broadcast();
+      return { ok: true };
+    });
+
     // The export shows the payload in the Den before anything is written, so
     // "your data" is never a mystery. Nothing here is secret: it is the same
     // JSON the save file holds.
@@ -2106,6 +2174,13 @@ export class MochiController {
     }
   }
 
+  /** One gentle alert that a tool finished or may be waiting for the user. */
+  private notifyAgent(text: string): void {
+    this.showBubble({ id: `agent-${Date.now()}`, text, durationMs: 8000 });
+    this.notifyCompletion(text);
+    this.playChime();
+  }
+
   /**
    * The chime the pet renderer plays, if the user has sound on.
    *
@@ -2206,6 +2281,8 @@ export class MochiController {
     this.store.state = fresh;
     this.usage.noteResume();
     this.agentMonitor.clear();
+    this.lastAgentState = null;
+    this.lastAgentAlertAt = 0;
     this.store.flush();
 
     this.brain = new PetBrain({ now: Date.now() });

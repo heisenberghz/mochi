@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import type {
+  AgentSessionRecord,
   AppSnapshot,
   FocusAction,
   FocusConfig,
@@ -10,7 +11,16 @@ import type {
   Settings,
   WellbeingView,
 } from '../../../shared/types';
-import { COSMETICS, HOTKEY_DEFAULTS, PET_SCALES, unlockedCosmetics } from '../../../shared/constants';
+import {
+  AGENT_LABELS,
+  AGENT_STATE_LABEL,
+  COSMETICS,
+  DEFAULT_AGENT_WATCH,
+  HOTKEY_DEFAULTS,
+  PET_SCALES,
+  unlockedCosmetics,
+} from '../../../shared/constants';
+import type { WatchableAgent } from '../../../shared/types';
 import { formatTime, mockSnapshot } from '../mock';
 
 type Tab = 'home' | 'focus' | 'time' | 'insights' | 'locker' | 'settings';
@@ -330,6 +340,14 @@ function formatHour(hour: number | null): string {
   return new Date(2020, 0, 1, hour, 0).toLocaleTimeString([], { hour: 'numeric' });
 }
 
+/** The local day key for a moment, in the same form the charts use. */
+function dayKeyFromMs(ms: number): string {
+  const date = new Date(ms);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`;
+}
+
 /** Quiet-hour times as clock text, like "22:00". */
 function formatQuiet(minute: number): string {
   const hours = Math.floor(minute / 60);
@@ -361,6 +379,8 @@ const [highContrast, setHighContrast] = useState(false);
   const [wellbeingRange, setWellbeingRange] = useState<7 | 30>(7);
   const [wellbeingFailed, setWellbeingFailed] = useState(false);
   const [wellbeingTick, setWellbeingTick] = useState(0);
+  const [agentNow, setAgentNow] = useState(() => Date.now());
+  const [agentHistory, setAgentHistory] = useState<AgentSessionRecord[]>([]);
   /** Erasing app time takes two presses, like ending a session. */
   const [eraseArmed, setEraseArmed] = useState(false);
   const eraseTimerRef = useRef<number | null>(null);
@@ -554,6 +574,38 @@ const [highContrast, setHighContrast] = useState(false);
     };
   }, [tab, wellbeingTick, say]);
 
+  // The chip's minute count needs a slow local tick; the agent state itself
+  // still arrives only when it actually changes.
+  useEffect(() => {
+    if (!snapshot.agent) return;
+    setAgentNow(Date.now());
+    const timer = window.setInterval(() => setAgentNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [snapshot.agent?.startedMs]);
+
+  useEffect(() => {
+    if (tab !== 'time') return;
+    const api = window.mochi;
+    if (!api) return;
+    let alive = true;
+    const read = () => {
+      api
+        .getAgentHistory()
+        .then((history) => {
+          if (alive) setAgentHistory(history);
+        })
+        .catch(() => {
+          if (alive) setAgentHistory([]);
+        });
+    };
+    read();
+    const timer = window.setInterval(read, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [tab, wellbeingTick]);
+
   const clearEraseArmTimer = useCallback(() => {
     if (eraseTimerRef.current !== null) {
       window.clearTimeout(eraseTimerRef.current);
@@ -614,6 +666,29 @@ const [highContrast, setHighContrast] = useState(false);
         say('Could not change the tracking switch.', true);
       } finally {
         setBusy(false);
+      }
+    },
+    [busy, say],
+  );
+
+  const changeAgentOption = useCallback(
+    async (
+      key: 'watch' | 'notify' | 'exactAlerts',
+      value: boolean,
+      source?: WatchableAgent,
+    ) => {
+      const api = window.mochi;
+      if (!api || busy) return;
+      try {
+        const result =
+          key === 'watch' && source
+            ? await api.setAgentWatch(source, value)
+            : key === 'notify'
+              ? await api.setAgentNotify(value)
+              : await api.setAgentExactAlerts(value);
+        if (!result.ok) say('Could not save that setting.', true);
+      } catch {
+        say('Could not save that setting.', true);
       }
     },
     [busy, say],
@@ -920,6 +995,34 @@ const [highContrast, setHighContrast] = useState(false);
             </Card>
 
             <div className="stack">
+              {snapshot.agent ? (
+                <Card>
+                  <div className="card-head">
+                    <h2 className="eyebrow">Coding tool</h2>
+                    <span className="pill">
+                      {AGENT_STATE_LABEL[snapshot.agent.state] ?? snapshot.agent.state}
+                    </span>
+                  </div>
+                  <p className="tip">
+                    {snapshot.agent.label} ·{' '}
+                    {Math.max(0, Math.round((agentNow - snapshot.agent.startedMs) / 60_000))} min
+                    so far.{' '}
+                    {snapshot.agent.confidence === 'guess'
+                      ? 'I am reading the process, so this may be a guess.'
+                      : 'I can tell from what the tool wrote.'}
+                  </p>
+                  <div className="button-row">
+                    <button
+                      type="button"
+                      className="btn btn-soft btn-small"
+                      onClick={() => setTab('time')}
+                    >
+                      See its history
+                    </button>
+                  </div>
+                </Card>
+              ) : null}
+
               <Card>
                 <div className="card-head">
                   <h2 className="eyebrow">Today</h2>
@@ -1327,6 +1430,41 @@ const [highContrast, setHighContrast] = useState(false);
                     </p>
                   </Card>
                 )}
+
+                <Card>
+                  <div className="card-head">
+                    <h2 className="eyebrow">Tool runs</h2>
+                  </div>
+                  {agentHistory.length > 0 ? (
+                    <ul className="session-list">
+                      {agentHistory.map((session) => (
+                        <li key={session.id} className="session-row">
+                          <span className="session-day">
+                            {formatDay(dayKeyFromMs(session.startMs))}
+                          </span>
+                          <span className="session-phase">
+                            {AGENT_LABELS[session.source] ?? session.source}
+                          </span>
+                          <span className="session-mins">
+                            {formatMinutes(Math.max(0, (session.endMs ?? session.startMs) - session.startMs))}
+                          </span>
+                          <span
+                            className={`session-tag${
+                              session.outcome === 'done' ? ' is-complete' : ''
+                            }`}
+                          >
+                            {session.outcome}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="tip">
+                      No tool runs recorded yet. Mochi remembers the ones she notices, on this
+                      PC only.
+                    </p>
+                  )}
+                </Card>
 
                 <Card>
                   <div className="card-head">
@@ -1834,6 +1972,43 @@ const [highContrast, setHighContrast] = useState(false);
                     </div>
                   </>
                 ) : null}
+              </Card>
+
+              <Card>
+                <div className="card-head">
+                  <h2 className="eyebrow">Coding tools</h2>
+                </div>
+                <p className="tip">
+                  Mochi notices when these tools run. She never reads your code, prompts or
+                  terminal output.
+                </p>
+                {connected ? (
+                  <>
+                    {(Object.keys(DEFAULT_AGENT_WATCH) as WatchableAgent[]).map((source) => (
+                      <Toggle
+                        key={source}
+                        label={`Watch ${AGENT_LABELS[source] ?? source}`}
+                        description="Notice when it starts, works and finishes."
+                        checked={snapshot.agentOptions.watch[source]}
+                        onChange={(value) => void changeAgentOption('watch', value, source)}
+                      />
+                    ))}
+                    <Toggle
+                      label="Tell me when a tool finishes or needs me"
+                      description="Only while you are in another app, and never in quiet hours."
+                      checked={snapshot.agentOptions.notify}
+                      onChange={(value) => void changeAgentOption('notify', value)}
+                    />
+                    <p className="tip">
+                      Exact OpenCode alerts are not available yet. Until then, a tool that
+                      seems stuck is worded as a guess. Mochi never edits your OpenCode files.
+                    </p>
+                  </>
+                ) : (
+                  <p className="tip" role="note">
+                    Preview mode. These switches are asleep.
+                  </p>
+                )}
               </Card>
 
               <Card>

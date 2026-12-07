@@ -1,6 +1,6 @@
 import { AGENT_IDLE_MS } from '../../shared/constants';
 import type { AgentSource, WatchableAgent } from '../../shared/types';
-import { processCpuMs, processPath, runningProcesses } from '../win32';
+import { foregroundWindow, processCpuMs, processPath, runningProcesses, windowProcessId } from '../win32';
 import { makeEvent, type AgentWatcher } from './types';
 
 const NAMES: Record<WatchableAgent, readonly string[]> = {
@@ -9,6 +9,18 @@ const NAMES: Record<WatchableAgent, readonly string[]> = {
   claude: ['claude.exe'],
   freebuff: ['freebuff.exe', 'codebuff.exe'],
 };
+
+/** The windows an agent commonly runs inside, including its own terminal. */
+const HOST_NAMES = new Set([
+  'code.exe',
+  'antigravity.exe',
+  'opencode.exe',
+  'claude.exe',
+  'codebuff.exe',
+  'freebuff.exe',
+  'gemini.exe',
+  'windowsterminal.exe',
+]);
 
 interface Seen {
   pid: number | null;
@@ -32,6 +44,18 @@ export class ProcessWatcher implements AgentWatcher {
 
   get source(): AgentSource {
     return 'process';
+  }
+
+  /** Is the user currently looking at a window an agent could live in? */
+  isForeground(): boolean {
+    const hwnd = foregroundWindow();
+    if (!hwnd) return false;
+    const pid = windowProcessId(hwnd);
+    if (pid === null) return false;
+    const path = processPath(pid);
+    if (path === null) return false;
+    const name = path.split(/[\\/]/).pop()?.toLowerCase() ?? '';
+    return HOST_NAMES.has(name);
   }
 
   poll(now: number): ReturnType<AgentWatcher['poll']> {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUBBLE_EXIT_MS,
   CLICK_MAX_DURATION,
+  AGENT_STATE_LABEL,
   DRAG_THRESHOLD,
   INTERACTIVE_EXIT_DELAY,
   SETTLE_DURATION_MS,
@@ -106,6 +107,9 @@ function playChime(): void {
 
 export function PetApp() {
   const [snapshot, setSnapshot] = useState<AppSnapshot | null>(null);
+  const agent = snapshot?.agent ?? null;
+  /** A slow tick keeps the chip's minute count honest without extra IPC. */
+  const [agentNow, setAgentNow] = useState(() => Date.now());
   const [bubble, setBubble] = useState<BubbleSpec | null>(null);
   const [poked, setPoked] = useState(false);
   const [interactive, setInteractive] = useState(false);
@@ -142,6 +146,13 @@ export function PetApp() {
     if (!api) return;
     void api.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
+
+  useEffect(() => {
+    if (!agent) return;
+    setAgentNow(Date.now());
+    const timer = window.setInterval(() => setAgentNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [agent?.startedMs]);
 
   bubbleRef.current = bubble;
 
@@ -407,20 +418,30 @@ export function PetApp() {
   };
 
   const pet = snapshot?.pet ?? mockSnapshot().pet;
-  behaviorRef.current = pet.behavior;
+  // A watched tool borrows poses Mochi already owns. No new drawing is needed:
+  // busy, needs-you and finished are the focus, wave and celebrate poses.
+  const behavior: Behavior =
+    agent?.state === 'starting' || agent?.state === 'working'
+      ? 'focus'
+      : agent?.state === 'waiting'
+        ? 'wave'
+        : agent?.state === 'done'
+          ? 'celebrate'
+          : pet.behavior;
+  behaviorRef.current = behavior;
 
   // The pet settles after a walk ends, the same way it settles after being
   // put down — the glide stops, and the pose drops back onto the ground.
   const prevBehaviorRef = useRef<Behavior>('idle');
   useEffect(() => {
     const previous = prevBehaviorRef.current;
-    prevBehaviorRef.current = pet.behavior;
-    if (previous === 'walk' && pet.behavior !== 'walk') {
+    prevBehaviorRef.current = behavior;
+    if (previous === 'walk' && behavior !== 'walk') {
       setSettling(true);
       const timer = window.setTimeout(() => setSettling(false), SETTLE_DURATION_MS);
       return () => window.clearTimeout(timer);
     }
-  }, [pet.behavior]);
+  }, [behavior]);
 
   return (
     <div
@@ -472,6 +493,18 @@ export function PetApp() {
           </div>
         ) : null}
 
+        {agent ? (
+          <div className="agent-chip" role="status" aria-live="polite">
+            <span className={`agent-chip-dot state-${agent.state}`} aria-hidden="true" />
+            <span>
+              {agent.label} · {AGENT_STATE_LABEL[agent.state] ?? agent.state}
+            </span>
+            <span aria-hidden="true">
+              · {Math.max(0, Math.round((agentNow - agent.startedMs) / 60_000))} min
+            </span>
+          </div>
+        ) : null}
+
         <div className="pet-stage">
           <div
             className="pet-interaction"
@@ -490,7 +523,7 @@ export function PetApp() {
             }}
           >
             <PetSprite
-              behavior={pet.behavior}
+              behavior={behavior}
               facing={pet.facing}
               poked={poked}
               interactive={interactive}

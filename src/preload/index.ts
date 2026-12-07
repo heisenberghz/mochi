@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
+  AgentSessionRecord,
   AppSnapshot,
   BubbleSpec,
   CaptureFrame,
@@ -13,6 +14,7 @@ import type {
   Point,
   Settings,
   SettingsResult,
+  WatchableAgent,
   WellbeingView,
 } from '../shared/types';
 
@@ -73,6 +75,13 @@ const api: MochiApi = {
   captureCommit: (displayId: number, rect: CaptureRect) =>
     ipcRenderer.invoke('capture:commit', displayId, rect) as Promise<OkResult>,
   captureCancel: () => ipcRenderer.invoke('capture:cancel') as Promise<OkResult>,
+  getAgentHistory: () => ipcRenderer.invoke('agent:history') as Promise<AgentSessionRecord[]>,
+  setAgentWatch: (source: WatchableAgent, enabled: boolean) =>
+    ipcRenderer.invoke('agent:setWatch', source, enabled) as Promise<OkResult>,
+  setAgentNotify: (enabled: boolean) =>
+    ipcRenderer.invoke('agent:setNotify', enabled) as Promise<OkResult>,
+  setAgentExactAlerts: (enabled: boolean) =>
+    ipcRenderer.invoke('agent:setExactAlerts', enabled) as Promise<OkResult>,
   ackWelcome: () => ipcRenderer.invoke('app:ackWelcome') as Promise<OkResult>,
   setReducedMotion: (active: boolean) =>
     ipcRenderer.invoke('window:setReducedMotion', active) as Promise<OkResult>,

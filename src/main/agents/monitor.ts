@@ -15,6 +15,7 @@ export interface AgentStore {
 /** One view of one tool at a time, built from several imperfect watchers. */
 export class AgentMonitor {
   private readonly watchers: AgentWatcher[];
+  private readonly processWatcher: ProcessWatcher | null;
   private view: AgentView | null = null;
   private timer: NodeJS.Timeout | null = null;
 
@@ -26,7 +27,13 @@ export class AgentMonitor {
   ) {
     const enabled = (source: WatchableAgent): boolean =>
       enabledByDefault && this.store.state.agents.watch[source] === true;
-    this.watchers = watchers ?? [new ProcessWatcher(enabled), new FileWatcher(enabled)];
+    if (watchers) {
+      this.watchers = watchers;
+      this.processWatcher = null;
+    } else {
+      this.processWatcher = new ProcessWatcher(enabled);
+      this.watchers = [this.processWatcher, new FileWatcher(enabled)];
+    }
   }
 
   start(): void {
@@ -47,6 +54,36 @@ export class AgentMonitor {
   clear(): void {
     this.view = null;
     this.onChange(null);
+  }
+
+  /** Only alert when the user is looking at some other application. */
+  isForeground(): boolean {
+    return this.processWatcher?.isForeground() ?? false;
+  }
+
+  sessions() {
+    return this.store.state.agents.sessions;
+  }
+
+  setWatch(source: WatchableAgent, enabled: boolean): void {
+    const agents = this.store.state.agents;
+    this.store.setAgents({
+      ...agents,
+      watch: { ...agents.watch, [source]: enabled },
+    });
+    this.store.flush();
+  }
+
+  setNotify(enabled: boolean): void {
+    const agents = this.store.state.agents;
+    this.store.setAgents({ ...agents, notify: enabled });
+    this.store.flush();
+  }
+
+  setExactAlerts(enabled: boolean): void {
+    const agents = this.store.state.agents;
+    this.store.setAgents({ ...agents, exactAlerts: enabled });
+    this.store.flush();
   }
 
   /** An exact source (such as the optional OpenCode add-on) can speak here. */

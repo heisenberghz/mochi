@@ -144,6 +144,20 @@ const MIGRATIONS: Record<number, Migration> = {
     wellbeing: isRecord(state.wellbeing) ? state.wellbeing : defaultWellbeing(),
     agents: isRecord(state.agents) ? state.agents : defaultAgents(),
   }),
+
+  // 6 -> 7: the user can now ask Mochi to stay quiet about tool runs. A file
+  // that already chose keeps its choice; older files keep notifying as before.
+  7: (state) => {
+    const agents = isRecord(state.agents) ? state.agents : {};
+    return {
+      ...state,
+      version: 7,
+      agents: {
+        ...agents,
+        notify: typeof agents.notify === 'boolean' ? agents.notify : true,
+      },
+    };
+  },
 };
 
 export interface MigrationOutcome {
@@ -211,6 +225,7 @@ export function defaultWellbeing(): WellbeingState {
 export function defaultAgents(): AgentsState {
   return {
     watch: { ...DEFAULT_AGENT_WATCH },
+    notify: true,
     exactAlerts: false,
     sessions: [],
   };
@@ -545,6 +560,7 @@ export function sanitiseAgents(value: unknown): AgentsState {
 
   return {
     watch,
+    notify: typeof value.notify === 'boolean' ? value.notify : base.notify,
     exactAlerts: typeof value.exactAlerts === 'boolean' ? value.exactAlerts : false,
     sessions: sessions.slice(-AGENT_SESSION_LIMIT),
   };
