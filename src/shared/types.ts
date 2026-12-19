@@ -13,8 +13,8 @@ export type Behavior =
   | 'celebrate'
   | 'drag';
 
-export type { CosmeticId, PetScale } from './constants';
-import type { CosmeticId, PetScale } from './constants';
+export type { PetScale } from './constants';
+import type { PetScale } from './constants';
 
 export type PetMode = 'awake' | 'focus' | 'sleep' | 'drag';
 
@@ -37,8 +37,6 @@ export interface PetView {
   xp: number;
   level: number;
   facing: -1 | 1;
-  /** What the player has put on the pet, one cosmetic per slot. */
-  equipped: CosmeticId[];
   /** True when the pet's animation has stopped working and it is standing still. */
   animationPaused: boolean;
 }
@@ -318,8 +316,6 @@ export interface MochiApi {
   openDen(): Promise<OkResult>;
   openDataFolder(): Promise<OkResult>;
   focus(action: FocusAction): Promise<OkResult>;
-  /** Toggle a cosmetic on the pet. Only an unlocked one is accepted. */
-  equip(id: string): Promise<OkResult>;
   updateFocusConfig(patch: Partial<FocusConfig>): Promise<FocusConfigResult>;
   updateSettings(patch: Partial<Settings>): Promise<SettingsResult>;
   setPetVisible(visible: boolean): Promise<OkResult>;

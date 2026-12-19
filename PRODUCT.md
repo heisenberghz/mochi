@@ -23,7 +23,7 @@ Not a productivity dashboard — a character with a light layer of focus tooling
 ## Operating Context
 
 - Real usage scene: focus blocks on a Windows machine during a workday; interruptions from messengers; idle drift after ~20 minutes; evenings/quiet hours (Mochi curls up and sleeps); suspend/resume, screen lock, and exclusive-fullscreen games, all of which Mochi must handle politely (hide/pause, never corrupt state).
-- Surfaces: the always-on-top transparent pet window; the **Den** (Home, Focus, Insights, Locker, Settings — a standard window); a tray icon; Windows toasts; global hotkeys (`Ctrl+Alt+P/F/D`).
+- Surfaces: the always-on-top transparent pet window; the **Den** (Home, Focus, Time, Insights, Settings — a standard window); a tray icon; Windows toasts; global hotkeys (`Ctrl+Alt+P/F/D`).
 - Personal-use distribution (deliberately not built): NSIS signed installer, auto-update with staged rollout, code signing, localization — parked in `ROADMAP.md` §3.
 
 ## Capabilities and Constraints
@@ -34,13 +34,13 @@ Not a productivity dashboard — a character with a light layer of focus tooling
 - **Architecture authority:** the main process decides, the renderers draw. Domain layer must not import Electron/React/Node I/O (NFR-MAINT-01); typed Zod-validated IPC at both ends; sandboxed renderers; strict CSP; allowlisted external links only.
 - **Privacy:** local-first, no telemetry by default; idle detection uses duration only; diagnostics upload only with explicit consent and payload preview; logs carry no window titles/content.
 - **Petting rate limits, bubble frequency caps (≤ 1 unsolicited bubble / 5 min, ≤ 6 / hour), one-nudge-per-block** are binding interactions (FR-INT), not tunables to bypass.
-- **Deliberately undecided / open (from spec §13):** sound default (O-5), Windows 10 support tier (O-4), cosmetics monetization post-launch (O-7 — none in v1). Record further decisions when made; do not invent them.
+- **Deliberately undecided / open (from spec §13):** sound default (O-5), Windows 10 support tier (O-4). Cosmetics monetization post-launch (O-7) is dropped: outfits were removed from the app on 2026-12-19. Record further decisions when made; do not invent them.
 
 ## Brand Commitments
 
-- **Name & character:** the app is **Mochi**, a cream blob-cat with a scarf (one hand-drawn SVG, `assets/pet/mochi.svg`); the repo keeps the honest name **virtual_pet**. Mochi is female, calm, warm, playful on breaks, asleep when you are — the character's identity is fixed; she is not a generic mascot skin.
+- **Name & character:** the app is **Mochi**, a cream blob-cat (one SVG, `assets/pet/mochi.svg`); the repo keeps the honest name **virtual_pet**. Mochi is female, calm, warm, playful on breaks, asleep when you are — the character's identity is fixed; she is not a generic mascot skin.
 - **Voice:** quiet, warm, and sure; short authored bubble copy (≤ 80 chars, deterministic, never AI-generated, never developer jargon — AC-08, FR §9). Celebratory copy is a punctuation mark ("25 minutes. That's a good block."), never praise inflation; absence is rendered openly and without judgment ("A quiet week. Want to try a 10-minute block?").
-- **Look world:** craft-and-come-calm; cosmetics (leaf hat, mug, bed, glasses, scarves) are earned, non-random, non-purchased, no pressure UI.
+- **Look world:** craft-and-come-calm; plain classic Mochi, no shop, no currency, no pressure UI.
 
 ## Evidence on Hand
 

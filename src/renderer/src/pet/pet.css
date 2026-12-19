@@ -119,19 +119,6 @@
   animation: mochi-tail 4.2s var(--ease-standard) infinite;
 }
 
-.pet-svg .scarf-tail {
-  /*
-   * The origin has to be measured from the artboard, not from the scarf's own
-   * box. With `fill-box` the origin lands most of a body-width to the right
-   * of the scarf, and it swings away from its neck.
-   */
-  transform-box: view-box;
-  transform-origin: 100px 128px;
-  animation: mochi-scarf 4.2s var(--ease-standard) infinite;
-  /* The scarf lags the body, so the two never move in lockstep. */
-  animation-delay: -0.12s;
-}
-
 .pet-svg .zzz,
 .pet-svg .sparkles,
 .pet-svg .eye-closed {
@@ -319,7 +306,7 @@
 
 /*
  * Sleep: the pet curls up. The standing pose is hidden and the curl is shown;
- * the bed and the Zzz float above it. The eyes stay shut inside the curl.
+ * the Zzz float above it. The eyes stay shut inside the curl.
  */
 .behavior-sleep .character {
   animation: mochi-sleep 5s var(--ease-standard) infinite;
@@ -334,9 +321,7 @@
 .behavior-sleep .belly,
 .behavior-sleep .head,
 .behavior-sleep .face,
-.behavior-sleep .paw,
-.behavior-sleep .glasses,
-.behavior-sleep .character .accessory {
+.behavior-sleep .paw {
   display: none;
 }
 .behavior-sleep .zzz {
@@ -374,13 +359,6 @@
 .behavior-wave .ear-left {
   animation: mochi-ear-lift 1.5s ease-in-out;
 }
-/* A worn scarf bounces along with the arm it hangs beside. */
-.behavior-wave .scarf-tail {
-  transform-box: view-box;
-  /* The origin is the scarf knot anchor, from the art contract. */
-  transform-origin: 100px 128px;
-  animation: mochi-scarf-wave 1.5s ease-in-out;
-}
 
 /* Focus */
 .behavior-focus .character {
@@ -390,10 +368,6 @@
 .behavior-focus .tail,
 .behavior-focus .tail-outline {
   animation: none;
-}
-.behavior-focus .glasses {
-  opacity: 1;
-  transition: opacity 180ms ease;
 }
 
 /* Celebrate */
@@ -691,16 +665,6 @@
   }
 }
 
-@keyframes mochi-scarf {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(4deg);
-  }
-}
-
 @keyframes mochi-walk {
   0%,
   100% {
@@ -779,22 +743,6 @@
   }
   100% {
     transform: translateY(0) scale(1, 1);
-  }
-}
-
-@keyframes mochi-scarf-wave {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  30% {
-    transform: rotate(-8deg);
-  }
-  55% {
-    transform: rotate(5deg);
-  }
-  75% {
-    transform: rotate(-3deg);
   }
 }
 
@@ -964,36 +912,10 @@
 .pet-sprite.paused .paw,
 .pet-sprite.paused .tail,
 .pet-sprite.paused .tail-outline,
-.pet-sprite.paused .scarf-tail,
 .pet-sprite.paused .eye-open,
 .pet-sprite.paused .zzz-letter,
 .pet-sprite.paused .sparkle {
   animation: none !important;
-}
-
-/* Accessories: hidden by default, shown when the player unlocks and equips them. */
-.accessory { display: none; }
-/* The attribute lives on the pet root, so the rules are plain descendants —
-   including the behavior class on the sprite, which is a different element. */
-[data-cosmetics~="leaf-hat"] .accessory.leaf-hat { display: block; }
-[data-cosmetics~="mug"] .accessory.mug { display: block; }
-[data-cosmetics~="scarf-moss"] .accessory.scarf-moss { display: block; }
-[data-cosmetics~="scarf-sky"] .accessory.scarf-sky { display: block; }
-[data-cosmetics~="scarf-aurora"] .accessory.scarf-aurora { display: block; }
-[data-cosmetics~="bed"] .behavior-sleep .accessory.bed { display: block; }
-
-/* Glasses are an accessory like the rest: the Locker decides whether they
-   are worn, and a new pet starts with them on. */
-.pet-svg .glasses { display: none; }
-[data-cosmetics~="glasses"] .pet-svg .glasses { display: block; }
-
-/* Sleep curls the pet into its ball, and the outfit curls away with it —
-   the show rules above sit later in the file, so bedtime gets reasserted
-   here. The bed is the exception: it is drawn outside the character, and
-   catching it is the whole point of the nap. */
-[data-cosmetics] .behavior-sleep .pet-svg .glasses,
-[data-cosmetics] .behavior-sleep .character .accessory {
-  display: none;
 }
 
 /*
@@ -1007,7 +929,6 @@
 .pet-root.reduced .paw,
 .pet-root.reduced .tail,
 .pet-root.reduced .tail-outline,
-.pet-root.reduced .scarf-tail,
 .pet-root.reduced .zzz-letter,
 .pet-root.reduced .sparkle {
   animation: none !important;

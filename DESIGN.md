@@ -12,7 +12,6 @@ colors:
   crust-bold: "#7c4c1c"
   sand-track: "#ece1d2"
   stat-tile: "#faf4e9"
-  icon-cream: "#f3e7d6"
   bedtime-green: "#6e9a6a"
   issue-rust: "#b4544c"
   warn-copper: "#a14112"
@@ -58,12 +57,6 @@ colors:
   hc-warn: "#e0995f"
   pet-cream: "#f3e7d6"
   pet-ink: "#2a2622"
-  scarf-moss: "#7FA05E"
-  scarf-moss-deep: "#5F8047"
-  scarf-sky: "#6FA0D8"
-  scarf-sky-deep: "#4E7FB8"
-  scarf-aurora-a: "#7EC8A9"
-  scarf-aurora-b: "#9A7FD1"
 typography:
   title:
     fontFamily: "\"Segoe UI\", system-ui, -apple-system, sans-serif"
@@ -131,11 +124,6 @@ rounded:
   pad: "8px"
   soft: "6px"
   cap: "4px"
-  # Art-only radii: these exist only inside the hand-drawn cosmetic glyph
-  # shapes (scarves, mug, bed). Never use them for UI chrome.
-  art-2: "2px"
-  art-3: "3px"
-  art-5: "5px"
 spacing:
   card-pad: "18px 20px 20px"
   grid-gap: "18px"
@@ -177,14 +165,14 @@ components:
 
 **Creative North Star: "The Paper Den"**
 
-The Den is a paper den — a desk corner made of cream paper scraps, ruled hairline lines, and ink handwriting. Mochi's fur (the pet's own cream `#f3e7d6` and ink `#2a2622`) is the material the UI borrows: swatches, tiles, and icons are drawn from what the pet wears. Warmth comes from *tonal* paper-on-paper layering, not decoration; nothing flat-white, nothing clinical. The one loud thing in the room is the orange (Toast Crust `#e07a2b`), which carries every active, ongoing, alive signal — it is the timer's sweep, the running switch, the worn accessory. It never decorates.
+The Den is a paper den — a desk corner made of cream paper scraps, ruled hairline lines, and ink handwriting. Mochi's fur (the pet's own cream `#f3e7d6` and ink `#2a2622`) is the material the UI borrows: swatches, tiles, and icons are drawn from the pet's own palette. Warmth comes from *tonal* paper-on-paper layering, not decoration; nothing flat-white, nothing clinical. The one loud thing in the room is the orange (Toast Crust `#e07a2b`), which carries every active, ongoing, alive signal — it is the timer's sweep, the running switch, the round-dot current. It never decorates.
 
 Feel: **playful and bright**, but small. Roundness (18px cards, 999px chips), bouncy micro-motion (80–200ms, the pet's own easing), and tabular timer digits give it life; the calm comes from what it never does — it never shouts, never judges, never steals focus. The Den follows the OS light/dark preference; the night Den is the same den at dusk (paper `#221d18`, crust-still-orange `#e89b60`).
 
 **Key Characteristics:**
 - Paper on paper — cream cards (`#fffdf8`) floating on cream paper (`#f7f2e9`), separated by soft shadows, not lines
 - One voice — a single orange given all "active" meaning, everywhere, in any theme
-- Pet-derived palette — cosmetic colors are the pet's own cream/ink plus its worn accessories (moss, sky, aurora scarves)
+- Pet-derived palette — the room borrows the pet's own cream and ink
 - System type, tabular digits — Segoe UI everywhere; every countable number (timer, stats, meters) uses `font-variant-numeric: tabular-nums`
 - Soft geometry — nothing sharper than a 9px corner; controls round (10px), cards rounder (18px), chips fully round
 - Motion in the pet's vocabulary — durations 80–400ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`; never faster than 80ms, never slower than 400ms
@@ -194,15 +182,14 @@ Feel: **playful and bright**, but small. Roundness (18px cards, 999px chips), bo
 Paper-warm neutrals carry the room; one orange carries the meaning.
 
 ### Primary
-- **Toast Crust** (`#e07a2b` light / `#e89b60` in the dark theme): THE active voice. The timer ring's sweep, primary buttons, meters' fill, the running switch, round-dot current, the worn accessory ring. Never used for text on cream — its text partner is always the card cream or Crust Bold.
+- **Toast Crust** (`#e07a2b` light / `#e89b60` in the dark theme): THE active voice. The timer ring's sweep, primary buttons, meters' fill, the running switch, round-dot current. Never used for text on cream — its text partner is always the card cream or Crust Bold.
 - **Toast Crust brightening** (`#e89b60`): the hover state — the accent stepped toward white, matching the pet's bubble-button hover. Never as resting background.
 
 ### Secondary
-- **Crust Soft** (`#f5e4d2` light / `#48301c` in the dark): the accent's quiet partner — soft buttons, active nav, worn-accessory halos, phase "is-work" chips.
+- **Crust Soft** (`#f5e4d2` light / `#48301c` in the dark): the accent's quiet partner — soft buttons, active nav, phase "is-work" chips.
 
 ### Tertiary
 - **Crust Bold** (`#7c4c1c`): the only sanctioned text on Crust Soft (pills, soft buttons, session tags).
-- **Property colors** (the pet's wardrobe): **Scarf Moss** (`#7FA05E`/`#5F8047`), **Scarf Sky** (`#6FA0D8`/`#4E7FB8`), **Aurora** (`#7EC8A9`→`#9A7FD1`). These appear ONLY in the pet and in the CSS-drawn cosmetic icons — never in UI chrome.
 
 ### Neutral
 - **Paper** (`#f7f2e9` light / `#221d18` dark): the den's floor; page background and scroll rail border.
@@ -215,9 +202,7 @@ Paper-warm neutrals carry the room; one orange carries the meaning.
 - **Issue Rust** (`#b4544c`): validation errors only. **Warn Copper** (`#a14112` / `#e08d5b` dark): cautionary tips (hotkey conflicts).
 
 ### Named Rules
-**The One Voice Rule.** Toast Crust appears only where something is active, running, or worn — never as decoration, never on more than ~10% of a screen. Its rarity is the point.
-
-**The Property-Color Rule.** Moss, sky and aurora belong to the pet. If a UI element wears a scarf color, the pet must be able to wear it too.
+**The One Voice Rule.** Toast Crust appears only where something is active or running — never as decoration, never on more than ~10% of a screen. Its rarity is the point.
 
 ## Typography
 
@@ -239,7 +224,7 @@ Paper-warm neutrals carry the room; one orange carries the meaning.
 
 ## Layout
 
-The Den is a fixed 980×700 window (min 820×580): a **216px paper sidebar** (brand mark, five text nav items, a status foot pinned bottom) beside a scrolling main column (padding 26px 30px 40px). Content grids in **two columns** at a 1.1–1.3 : 0.9 ratio, a wide card left and a `.stack` of narrow cards right, 18px gutters. Below **900px** the grid falls to a single column and the sidebar slims to 176px. Insights (and the Locker) center themselves at 840px max width. Spacing rhythm: card padding 18/20px, card-head 14px, setting-row 12px vertical, button-row 8px gaps — three quiet steps, no grand gestures.
+The Den is a fixed 980×700 window (min 820×580): a **216px paper sidebar** (brand mark, five text nav items, a status foot pinned bottom) beside a scrolling main column (padding 26px 30px 40px). Content grids in **two columns** at a 1.1–1.3 : 0.9 ratio, a wide card left and a `.stack` of narrow cards right, 18px gutters. Below **900px** the grid falls to a single column and the sidebar slims to 176px. Insights and Time center themselves at 840px max width. Spacing rhythm: card padding 18/20px, card-head 14px, setting-row 12px vertical, button-row 8px gaps — three quiet steps, no grand gestures.
 
 ## Elevation & Depth
 
@@ -250,14 +235,14 @@ Depth is tonal and ambient, not structural — paper floating above paper. No ha
 - **Thumb chip** (`0 1px 3px rgba(42,38,34,0.25)`): slider thumbs and switch thumbs only.
 - **Toast** (`0 14px 32px rgba(42,38,34,0.24)`): the dark notice slab.
 - **Modal** (`0 24px 60px rgba(20,15,10,0.35)`): the reset dialog only; deepest thing in the Den.
-- **Status halos** (`0 0 0 3px <crust-soft or moss>`): worn cosmetics, the current round dot, the "is-live" status dot — attention rings, not elevation.
+- **Status halos** (`0 0 0 3px <crust-soft>`): the current round dot and the "is-live" status dot — attention rings, not elevation.
 
 ### Named Rules
 **The Lift-By-Tone Rule.** Depth comes from soft warm shadows and tonal paper steps. Never add a border to increase depth, and never a shadow darker than rgba(…,0.35).
 
 ## Shapes
 
-Generous roundness is the system's signature: cards 18px, buttons/controls 10px, text fields 9px, pills/chips/toggle-tracks 999px, cosmetic icons 10–12px. Bar fronts keep small caps rounding (chart bars 4px top). Borders are 1px Branch Line — hairlines, never solid gray frames. The rounded silhouette recurs at every scale (brand mark 12px, chips 999px, the timer ring itself is a circle) so the Den and the pet's round body agree with each other.
+Generous roundness is the system's signature: cards 18px, buttons/controls 10px, text fields 9px, pills/chips/toggle-tracks 999px. Bar fronts keep small caps rounding (chart bars 4px top). Borders are 1px Branch Line — hairlines, never solid gray frames. The rounded silhouette recurs at every scale (brand mark 12px, chips 999px, the timer ring itself is a circle) so the Den and the pet's round body agree with each other.
 
 ## Components
 
@@ -296,16 +281,12 @@ Generous roundness is the system's signature: cards 18px, buttons/controls 10px,
 ### The Ring (signature component)
 The focus timer: a conic-gradient disc where Toast Crust sweeps around a 400ms-linear background transition, an inner Card Cream disc (`inset 0 0 0 1px` line), and the time inside in tabular digits. It is the Den's signature: the pet's world expressed as a timer.
 
-### Cosmetic Tile (signature component)
-A Locker tile: 40px CSS-drawn icon swatch on Icon Cream (pet's own full-strength cream in any theme), label + one-line status, and a Wear/Take-off button that fills Toast Crust when worn, with a 3px Crust Soft halo around the tile. Locked tiles dim by tile treatment, not text opacity — the "Level N" reason must stay readable.
-
 ## Do's and Don'ts
 
 ### Do:
 - **Do** use Toast Crust for state, never decoration; pair it with card-cream or Crust Bold text.
 - **Do** keep all countable numbers tabular (`font-variant-numeric: tabular-nums`).
 - **Do** keep keyboard visibility ink-black (2px, offset 2px) on every interactive element; Crust outlines on cream for text fields only.
-- **Do** draw cosmetic icons and Locker swatches from the pet's own palette (`pet-cream`, `pet-ink`, the scarf colors) at full strength, in any theme.
 - **Do** use the motion vocabulary: 80ms press, 120–200ms state, 300–400ms entrances, always on the pet's easings; pronounce tab changes as a 180ms 6px rise.
 - **Do** keep light and dark as the same den at dusk: same structure, same roles, hue-matched (`#e07a2b` → `#e89b60`).
 

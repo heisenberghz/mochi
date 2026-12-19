@@ -11,11 +11,6 @@ describe('the art anchors', () => {
     expect(ANCHORS.head.y).toBeLessThan(ANCHORS.body.y);
   });
 
-  it('puts the neck between the head and the body', () => {
-    expect(ANCHORS.scarfKnot.y).toBeGreaterThan(ANCHORS.head.y);
-    expect(ANCHORS.scarfKnot.y).toBeLessThan(ANCHORS.body.y);
-  });
-
   it('puts the ground below the body', () => {
     expect(ART.ground).toBeGreaterThan(ANCHORS.body.y);
   });
@@ -24,27 +19,8 @@ describe('the art anchors', () => {
     expect(ART.shadow).toBe(ART.ground + 4);
   });
 
-  it('leaves room above the head for a hat', () => {
-    expect(ANCHORS.headAttach.y).toBeLessThan(ANCHORS.head.y);
-    expect(ANCHORS.headAttach.y).toBeGreaterThan(0);
-  });
-
-  it('puts the glasses on the face, at the eye line', () => {
-    expect(ANCHORS.faceAttach.x).toBe(ANCHORS.head.x);
-    expect(ANCHORS.faceAttach.y).toBe(ANCHORS.head.y - 2);
-  });
-
-  it('puts the mug to the right, in the right paw', () => {
-    expect(ANCHORS.pawAttach.x).toBeGreaterThan(ART.centreX);
-    expect(ANCHORS.pawAttach.y).toBeGreaterThan(ANCHORS.body.y);
-  });
-
   it('puts the tail to the right of the character', () => {
     expect(ANCHORS.tailRoot.x).toBeGreaterThan(ART.centreX);
-  });
-
-  it('puts the bed on the ground', () => {
-    expect(ANCHORS.groundAttach.y).toBe(ART.shadow);
   });
 
   it('keeps every anchor inside the artboard', () => {
@@ -76,10 +52,10 @@ describe('the art palette', () => {
 });
 
 describe('the art layers', () => {
-  it('draws the tail behind the body and the accessories in front', () => {
+  it('draws the tail behind the body and the face on top', () => {
     expect(ART_LAYERS.indexOf('tail')).toBeLessThan(ART_LAYERS.indexOf('body'));
     expect(ART_LAYERS.indexOf('body')).toBeLessThan(ART_LAYERS.indexOf('head'));
     expect(ART_LAYERS.indexOf('head')).toBeLessThan(ART_LAYERS.indexOf('face'));
-    expect(ART_LAYERS.indexOf('face')).toBeLessThan(ART_LAYERS.indexOf('accessory'));
+    expect(ART_LAYERS.indexOf('face')).toBeLessThan(ART_LAYERS.indexOf('effects'));
   });
 });

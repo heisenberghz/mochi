@@ -14,23 +14,20 @@ import type {
 import {
   AGENT_LABELS,
   AGENT_STATE_LABEL,
-  COSMETICS,
   DEFAULT_AGENT_WATCH,
   HOTKEY_DEFAULTS,
   PET_SCALES,
-  unlockedCosmetics,
 } from '../../../shared/constants';
 import type { WatchableAgent } from '../../../shared/types';
 import { formatTime, mockSnapshot } from '../mock';
 
-type Tab = 'home' | 'focus' | 'time' | 'insights' | 'locker' | 'settings';
+type Tab = 'home' | 'focus' | 'time' | 'insights' | 'settings';
 
 const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
   { id: 'home', label: 'Home' },
   { id: 'focus', label: 'Focus' },
   { id: 'time', label: 'Time' },
   { id: 'insights', label: 'Insights' },
-  { id: 'locker', label: 'Locker' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -385,7 +382,6 @@ const [highContrast, setHighContrast] = useState(false);
   const [eraseArmed, setEraseArmed] = useState(false);
   const eraseTimerRef = useRef<number | null>(null);
   const [exportPreview, setExportPreview] = useState<string | null>(null);
-  const [equipping, setEquipping] = useState(false);
   const [resetArmed, setResetArmed] = useState(false);
   const resetHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const resetTriggerRef = useRef<HTMLElement | null>(null);
@@ -750,7 +746,6 @@ const [highContrast, setHighContrast] = useState(false);
   }, []);
 
   const { pet, focus, settings } = snapshot;
-  const cosmetics = unlockedCosmetics(pet.level);
   const recovery = snapshot.recovery;
   const range =
     insights && !insights.empty
@@ -841,8 +836,6 @@ const [highContrast, setHighContrast] = useState(false);
                     ? 'Time'
                     : tab === 'insights'
                       ? 'Insights'
-                    : tab === 'locker'
-                      ? 'Locker'
                       : 'Settings'}
             </h1>
             <p className="den-subtitle">
@@ -854,8 +847,6 @@ const [highContrast, setHighContrast] = useState(false);
                     ? 'Where your day went. Just the facts.'
                     : tab === 'insights'
                       ? 'The truth about your week, without judgment.'
-                    : tab === 'locker'
-                      ? 'Earned by being companions. Nothing else.'
                       : 'Small choices. Everything stays on this PC.'}
             </p>
           </div>
@@ -1680,78 +1671,6 @@ const [highContrast, setHighContrast] = useState(false);
                 ) : null}
               </Card>
             )}
-          </div>
-        ) : null}
-
-        {tab === 'locker' ? (
-          <div className="grid-locker">
-            <Card>
-              <div className="card-head">
-                <h2 className="eyebrow">Locker</h2>
-                <span className="pill">Level {pet.level}</span>
-              </div>
-              <div className="locker-grid">
-                {COSMETICS.map((cosmetic) => {
-                  const unlocked = cosmetics.includes(cosmetic.id);
-                  const worn = pet.equipped.includes(cosmetic.id);
-                  return (
-                    <div
-                      key={cosmetic.id}
-                      className={`cosmetic ${unlocked ? 'unlocked' : 'locked'}${worn ? ' worn' : ''}`}
-                    >
-                      <div className={`cosmetic-icon cosmetic-${cosmetic.id}`} />
-                      <div className="cosmetic-info">
-                        <span className="cosmetic-label">{cosmetic.label}</span>
-                        <span className="cosmetic-level">
-                          {unlocked
-                            ? worn
-                              ? 'Wearing'
-                              : 'Unlocked'
-                            : `Level ${cosmetic.unlockLevel}`}
-                        </span>
-                      </div>
-                      {unlocked ? (
-                        <button
-                          type="button"
-                          className="cosmetic-toggle"
-                          disabled={!connected || equipping}
-                          onClick={async () => {
-                            const api = window.mochi;
-                            if (!api || equipping) return;
-                            setEquipping(true);
-                            try {
-                              await api.equip(cosmetic.id);
-                            } catch {
-                              say('Could not change that just now.', true);
-                            } finally {
-                              setEquipping(false);
-                            }
-                          }}
-                        >
-                          {worn ? 'Take off' : 'Wear'}
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-                {/* The spare spot: keeps the grid from stranding the last
-                    item alone, and quiet-promises that the collection grows. */}
-                <div className="cosmetic-spot" aria-hidden="true">
-                  <div className="cosmetic-icon cosmetic-spot-icon" />
-                  <div className="cosmetic-info">
-                    <span className="cosmetic-label">A spare spot</span>
-                    <span className="cosmetic-level">
-                      More arrives as {settings.petName} grows
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <p className="tip">
-                Free to wear — anything unlocked goes on and off as much as you like,
-                one thing per spot. Cosmetics unlock as {settings.petName} gains levels;
-                no pressure, no currency.
-              </p>
-            </Card>
           </div>
         ) : null}
 

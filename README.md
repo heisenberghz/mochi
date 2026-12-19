@@ -26,11 +26,17 @@ quiet while you work, playful when you take a break, and asleep when you are.
   your energy budget, her energy and mood.
 - Runs a Pomodoro-style focus engine with idle-aware auto-pause, break
   nudges, XP, levels, streaks and daily insights.
-- Wears cosmetics from her **Locker**: leaf hat, mug, bed, glasses and three
-  scarves — unlocked by level, retired when replaced.
 - Snoozes through quiet hours, pauses when you lock the screen, hides during
   real fullscreen games, and comes back when you double-click her icon in the
   tray (or at next log-in, if you let her).
+- Keeps a private **Time** tab: which app is in front and for how long, how much
+  of the day was active or away, and today's coding-tool runs. Never window
+  titles or typing. Turn it off or erase app time whenever you like.
+- Takes a region **screenshot** to the clipboard: right-click Mochi, use the
+  tray, or press `Ctrl+Alt+S`. Nothing is saved to disk.
+- Watches OpenCode, Antigravity / Gemini, Claude and freebuff, shows a small
+  status tag beside Mochi, and alerts you when a run finishes or needs you —
+  with a plain note in Settings about the optional exact OpenCode add-on.
 
 ## Running it
 
@@ -50,6 +56,8 @@ npm run smoke      # real desktop phases; needs a Windows desktop, local only
 ```
 
 Details live in [ROADMAP.md](ROADMAP.md) — the live build log, stage by stage.
+What Mochi saves and how to erase it is written in plain English in
+[PRIVACY.md](PRIVACY.md).
 
 ## How it's built
 
@@ -58,8 +66,8 @@ Details live in [ROADMAP.md](ROADMAP.md) — the live build log, stage by stage.
 | Shell | Electron 44 | main process owns all state |
 | UI | React 19 + TypeScript (strict) | dumb renderers, typed IPC (Zod-validated at both ends) |
 | Build | electron-vite | |
-| Art | one hand-drawn SVG + CSS keyframes | the character is a single editable file; no binary art formats |
-| Native bridge | [koffi](https://github.com/Koromix/koffi) (MIT, prebuilt) | one tiny job: asking Windows which window is fullscreen |
+| Art | one generated pixel-art SVG + CSS keyframes | `assets/pet/mochi.svg` is written by a script; no binary art formats |
+| Native bridge | [koffi](https://github.com/Koromix/koffi) (MIT, prebuilt) | one Win32 home for window, app, idle and process questions |
 | Tests | Vitest | pure domain; a separate `scripts/smoke.mjs` drives the real desktop |
 
 Architecture in one line: **the main process decides, the renderers draw.**
@@ -85,7 +93,7 @@ virtual_pet/
 │  ├─ shared/        # Zod contracts, constants, art anchors
 │  └─ renderer/
 │     ├─ pet/        # the SVG pet, bubbles, input
-│     └─ den/        # focus timer, insights, locker, settings
+│     └─ den/        # focus timer, time, insights, settings
 ├─ assets/pet/       # mochi.svg — the entire character, one editable file
 ├─ scripts/          # icon generator + the two-phase desktop smoke harness
 └─ docs/             # the original specification (historical)

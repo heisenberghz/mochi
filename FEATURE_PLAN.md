@@ -6,7 +6,8 @@ This file is our to-do list.
 - When you finish a whole step, write one line at the bottom in "Progress".
 - Do not tick a box until the checks at the end of that step pass.
 
-**Nothing has been built yet.** Written 29 November 2026.
+Written 29 November 2026. Steps 0–7 are built (the last three features committed by
+7 December 2026); Step 8 notes were added 19 December 2026.
 
 ---
 
@@ -244,13 +245,13 @@ available, so the Settings text says so plainly instead of offering a switch tha
 
 ### Step 8 — Notes and final look
 
-- [ ] Update `ROADMAP.md` with what we built.
-- [ ] Add a short plain-language note: what is saved, that it never leaves your PC,
-      and how to erase it.
+- [x] Update `ROADMAP.md` with what we built.
+- [x] Add a short plain-language note: what is saved, that it never leaves your PC,
+      and how to erase it. *(added as `PRIVACY.md`, linked from `README.md`)*
 - [ ] Final walk-through: light, dark, high contrast, 100–150% text size, two monitors,
-      quiet hours on.
+      quiet hours on. *(needs your eyes)*
 - [ ] If you want, re-run the design review so the score history grows past 29/40.
-- [ ] Run the checks one last time.
+- [x] Run the checks one last time.
 - [ ] Commit message: `docs: roadmap and privacy note for the three new features`
 
 ---
@@ -261,7 +262,8 @@ Open a terminal in `D:\pet` and run these. They mean:
 
 - `npm run typecheck` — checks the code makes sense.
 - `npm run lint` — checks the code follows our rules.
-- `npm test` — runs the tests. There are 258 now; that number must not go down.
+- `npm test` — runs the tests. There are 315 now (down from 328 because the 13 cosmetic
+  tests were removed with outfits); that number must not go down.
 - `npm run build` — makes sure the app still builds.
 - The last command — checks the Den's design. It must say **0 problems**.
 
@@ -342,4 +344,13 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   her existing poses and a small status tag, alerts only when you are in another app and only
   once per event, and the Den has a Home card, tool-run history and watch/notify switches.
   Save file is version 7. Checks: typecheck 0, lint 0, 328/328 tests, build ok, detector 0.
+- **19 December 2026 — Step 8 done except the walk-through and optional design review (not
+  committed yet).** `ROADMAP.md` records the three new features and honest gaps,
+  `PRIVACY.md` says in plain English what is saved and how to erase it, and `README.md` links
+  to it. No app code changed. Checks: typecheck 0, lint 0, 328/328 tests, build ok,
+  detector 0.
+- **19 December 2026 — Pet looks, stage 1 done (not committed yet).** Outfits, cosmetics
+  and the Locker are removed from the app, art, save data, tests and smoke checks; the save
+  file is version 8 (migration drops the old equipped list); classic Mochi is regenerated
+  plain. Checks: typecheck 0, lint 0, 315/315 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

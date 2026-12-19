@@ -26,14 +26,6 @@ const C = {
   deep: '#B97E42',
   white: '#FFF7EA',
   blush: '#F6906E',
-  mossL: '#7FA05E',
-  mossD: '#5F8047',
-  skyL: '#6FA0D8',
-  skyD: '#4E7FB8',
-  aurL: '#7EC8A9',
-  aurD: '#9A7FD1',
-  mug: '#E07A2B',
-  bed: '#FFF6E6',
 };
 
 /** one output rect per call; class attribute is opt-in */
@@ -50,7 +42,7 @@ class Draw {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.at(group, x, y, fill, opacity, cls);
     return this;
   }
-  /** a free-size rect in art pixels (for eye catches, mug frames, ...) */
+  /** a free-size rect in art pixels (for eye catches) */
   px(group, x, y, w, h, fill, opacity = 1, cls = '') {
     const clsAttr = cls ? ` class="${cls}"` : '';
     const opAttr = opacity === 1 ? '' : ` opacity="${opacity}"`;
@@ -91,7 +83,6 @@ function ringOf(set, isFree) {
 }
 
 // ------------------------------------------------------------------ ground
-d.at('contact-shadow', 0, 0, 'transparent', 0); // keeps group ordering stable
 for (let x = 5; x <= 18; x++) d.at('contact-shadow', x, 26, C.ink, 0.2);
 
 // ------------------------------------------------------------------- body
@@ -177,54 +168,6 @@ d.rect('pawfl', 9, 24, 10, 25, C.light, 1, 'paw paw-left');
 d.rect('pawfr', 14, 24, 15, 25, C.light, 1, 'paw paw-right');
 for (const [x, y] of [[10, 25], [15, 25]]) d.at('toe', x, y, C.deep, 0.9, '');
 
-// ------------------------------------------------------------ accessories
-// leaf hat at the head-top anchor
-for (const [x, y] of [[12, 1], [11, 2], [12, 2], [13, 2]]) d.at('hat-a', x, y, C.mossL, 1, '');
-for (const [x, y] of [[11, 3], [12, 3], [13, 3]]) d.at('hat-b', x, y, C.mossD, 1, '');
-// mug at the paw anchor (153,174): a crisp orange box with an ink frame
-d.px('mug-fill', 147, 169, 10, 10, C.mug);
-d.px('mug', 145, 167, 14, 2, C.ink);
-d.px('mug', 145, 179, 14, 2, C.ink);
-d.px('mug', 145, 167, 2, 14, C.ink);
-d.px('mug', 157, 167, 2, 14, C.ink);
-d.px('mug-handle', 159, 170, 3, 7, C.ink);
-d.at('mug-steam', 18, 18.6, C.white, 0.75);
-// glasses: square pixel frames hugging each eye column + a bridge
-for (const [ox, side] of [[0, 'l'], [5, 'r']]) {
-  const F = (x, y) => d.at(`glass-frame-${side}`, ox + x, y, C.ink, 0.95, '');
-  F(9, 8); F(10, 8);        // top bar
-  F(9, 11); F(10, 11);      // bottom bar
-  F(8.5, 9); F(8.5, 10);    // left post
-  F(11, 9); F(11, 10);      // right post
-}
-for (const x of [11, 12, 13]) d.at('glass-bridge', x, 8, C.ink, 0.95, '');
-// bed on the ground row
-for (let x = 8; x <= 16; x++) d.at('bed-fill', x, 26, C.bed, 0.95, '');
-d.at('bed-edge', 7, 26, C.ink, 0.95, ''); d.at('bed-edge', 17, 26, C.ink, 0.95, '');
-d.rect('bed-edge', 8, 25, 9, 25, C.ink, 0.95, '');
-
-// -------------------------------------------------------------- scarves
-// back: the dark corners tucked behind the band's ends; band: the light
-// wrapping; knot: the dark centre column at the knot anchor (cells 12×15/16);
-// tail: the two hanging cells that swing under the knot
-const scarfShapes = {
-  back: [[8, 15], [8, 16], [16, 15], [16, 16]],
-  band: [[9, 15], [10, 15], [11, 15], [13, 15], [14, 15], [15, 15], [9, 16], [10, 16], [11, 16], [14, 16], [15, 16]],
-  knot: [[12, 15], [12, 16]],
-  tail: [[13, 17], [12, 17]],
-};
-const scarves = [
-  ['scarf-moss', C.mossL, C.mossD],
-  ['scarf-sky', C.skyL, C.skyD],
-  ['scarf-aurora', C.aurL, C.aurD],
-];
-for (const [cycle, light, dark] of scarves) {
-  for (const [x, y] of scarfShapes.back) d.at(`sc-back-${cycle}`, x, y, dark, 1, '');
-  for (const [x, y] of scarfShapes.band) d.at(`sc-band-${cycle}`, x, y, light, 1, '');
-  for (const [x, y] of scarfShapes.knot) d.at(`sc-knot-${cycle}`, x, y, dark, 1, '');
-  for (const [x, y] of scarfShapes.tail) d.at(`sc-tail-${cycle}`, x, y, light, 1, '');
-}
-
 // -------------------------------------------------------------- sleep curl
 const curlSet = insideEllipse(12.5, 22.5, 6.0, 2.6, 6, 19, 20, 25);
 const inCurl = free(curlSet);
@@ -258,22 +201,17 @@ const svg = `<!--
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="pet-svg" viewBox="0 0 200 220" width="200" height="220" shape-rendering="crispEdges">
 <g class="facing"><g class="character">
-${wrap('contact-shadow')}
-<g class="accessory bed">${d.gp('bed').join('')}</g>
+${wrap('contact-shadow', d.g('contact-shadow').join(''))}
 <g class="tail-group">${d.gp('tail').join('')}</g>
 <g class="paw paw-far-left">${d.g('paw far-l').join('')}</g>
 <g class="paw paw-far-right">${d.g('paw far-r').join('')}</g>
 <g class="body">${d.g('body').join('')}${wrap('body-shade', d.g('body-shade').join(''))}${d.g('body-rim').join('')}${wrap('belly', d.g('belly').join(''))}</g>
-<g class="accessory scarf scarf-moss">${wrap('scarf-back', d.gp('sc-back-scarf-moss').join(''))}${wrap('scarf-band', d.gp('sc-band-scarf-moss').join(''))}${wrap('scarf-knot', d.gp('sc-knot-scarf-moss').join(''))}${wrap('scarf-tail', d.gp('sc-tail-scarf-moss').join(''))}</g>
-<g class="accessory scarf scarf-sky">${wrap('scarf-back', d.gp('sc-back-scarf-sky').join(''))}${wrap('scarf-band', d.gp('sc-band-scarf-sky').join(''))}${wrap('scarf-knot', d.gp('sc-knot-scarf-sky').join(''))}${wrap('scarf-tail', d.gp('sc-tail-scarf-sky').join(''))}</g>
-<g class="accessory scarf scarf-aurora">${wrap('scarf-back', d.gp('sc-back-scarf-aurora').join(''))}${wrap('scarf-band', d.gp('sc-band-scarf-aurora').join(''))}${wrap('scarf-knot', d.gp('sc-knot-scarf-aurora').join(''))}${wrap('scarf-tail', d.gp('sc-tail-scarf-aurora').join(''))}</g>
 <g class="head">
   <g class="ears">
     ${d.gp('ear-l').join('')}${d.g('inner-ear-l').join('')}
     ${d.gp('ear-r').join('')}${d.g('inner-ear-r').join('')}
   </g>
   <g class="head-shape">${d.g('head').join('')}${d.g('head-ring').join('')}${d.g('head-rim').join('')}</g>
-  <g class="accessory leaf-hat">${d.gp('hat').join('')}</g>
 </g>
 <g class="face">
   ${wrap('eye-open eye-left', d.gp('eye-left').join('') + wrap('eye-bright', d.g('eye-shine-left').join('')))}
@@ -287,8 +225,6 @@ ${wrap('contact-shadow')}
   <g class="whiskers">${d.g('whisker').join('')}</g>
 </g>
 <g class="paws">${d.g('pawfl').join('')}${d.g('pawfr').join('')}${d.g('toe').join('')}</g>
-<g class="accessory mug">${d.gp('mug').join('')}</g>
-<g class="glasses">${d.gp('glass').join('')}</g>
 <g class="sleep-curl">
   ${wrap('curl-body', d.gp('curl-ring').join('') + d.g('curl').join(''))}
   <g class="curl-head">${d.gp('curl-ear').join('')}${d.g('curl-head-ring').join('')}${d.g('curl-head').join('')}${d.g('curl-eye-l').join('')}${d.g('curl-eye-r').join('')}${d.g('curl-nose').join('')}</g>

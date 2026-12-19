@@ -76,8 +76,7 @@ export const HIT_REGION_SVG: Record<Behavior, HitRegion> = {
   earFlick: BODY,
   stretch: BODY,
   yawn: BODY,
-  // The glasses reach a little past the face.
-  focus: { cx: 100, cy: 112, rx: 102, ry: 104 },
+  focus: BODY,
   // The sparkles reach further still, and the body lifts as it springs.
   celebrate: { cx: 100, cy: 110, rx: 104, ry: 106 },
   // Curled up, it is lower and smaller: x 24–168, y 152–208.

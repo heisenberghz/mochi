@@ -72,6 +72,11 @@ async function main() {
   check(result.focusable === false, 'Pet window flags are wrong: it can take focus.');
   check(result.dom?.root, 'Pet renderer did not mount.');
   check(result.dom?.svg, 'Pet renderer did not mount.');
+  check(
+    result.dom?.cosmetics === false,
+    'The pet still carries the removed cosmetics attribute.',
+    result.dom?.cosmetics,
+  );
   check(result.pngBytes > 0 && !result.captureEmpty, 'Pet renderer produced no pixels.');
 
   // The art must sit exactly where the click target expects it.
@@ -100,6 +105,11 @@ async function main() {
   check(
     Array.isArray(den.dom.nav) && den.dom.nav.includes('Settings'),
     'Den navigation is incomplete.',
+    den.dom.nav,
+  );
+  check(
+    Array.isArray(den.dom.nav) && !den.dom.nav.includes('Locker'),
+    'The Den still shows the removed Locker tab.',
     den.dom.nav,
   );
   check(
@@ -141,126 +151,6 @@ async function main() {
     flow.configWorkMin === 50,
     'The focus configuration did not change.',
     flow.configWorkMin,
-  );
-
-  // The Locker round-trip. The display check is the part that can silently
-  // regress: the state can change while the art ignores it.
-  const locker = result.lockerFlow ?? {};
-  check(!locker.error, 'The locker flow threw.', locker.error);
-  check(
-    locker.before?.[0] === 'glasses',
-    'The pet did not start wearing the glasses.',
-    locker.before,
-  );
-  check(locker.off?.ok === true, 'Taking the glasses off was refused.', locker.off);
-  check(
-    (locker.afterOff ?? []).length === 0,
-    'The glasses stayed equipped after being taken off.',
-    locker.afterOff,
-  );
-  check(
-    locker.petGlassesOff === 'none',
-    'The pet still shows glasses the Locker took off.',
-    locker.petGlassesOff,
-  );
-  check(locker.on?.ok === true, 'Putting the glasses back on was refused.', locker.on);
-  check(
-    locker.afterOn?.[0] === 'glasses',
-    'The glasses did not come back on.',
-    locker.afterOn,
-  );
-  check(
-    locker.petGlassesOn === 'block',
-    'The pet does not show the glasses the Locker put on.',
-    locker.petGlassesOn,
-  );
-  check(locker.locked?.ok === false, 'A locked cosmetic was equipped.', locker.locked);
-  check(
-    locker.afterLocked?.[0] === 'glasses',
-    'A refused toggle changed what the pet wears.',
-    locker.afterLocked,
-  );
-
-  // The full cosmetic sweep. Every item: on → visible, off → gone. The XP
-  // grant is test-only (isolated save), so nothing here touches the real one.
-  const sweep = locker.sweep ?? {};
-  check(locker.level === 10, 'The test pet did not reach level 10.', locker.level);
-  for (const id of ['leaf-hat', 'mug', 'scarf-aurora']) {
-    const step = sweep[id] ?? {};
-    check(!step.error, `The ${id} step threw.`, step.error);
-    check(step.putOn?.ok === true, `Putting the ${id} on was refused.`, step.putOn);
-    check(
-      step.afterOn?.includes(id) === true,
-      `The ${id} did not stick when equipped.`,
-      step.afterOn,
-    );
-    check(
-      step.displayOn === 'block',
-      `The pet does not show the ${id} it is wearing.`,
-      step.displayOn,
-    );
-    check(step.takeOff?.ok === true, `Taking the ${id} off was refused.`, step.takeOff);
-    check(
-      step.afterOff?.includes(id) === false,
-      `The ${id} stayed equipped after being taken off.`,
-      step.afterOff,
-    );
-    check(
-      step.displayOff === 'none',
-      `The pet still shows the ${id} after it was taken off.`,
-      step.displayOff,
-    );
-  }
-
-  // One slot, one scarf: the second scarf must retire the first.
-  const swap = locker.swap ?? {};
-  check(
-    swap.afterFirst?.includes('scarf-moss') === true,
-    'The first scarf did not stick.',
-    swap.afterFirst,
-  );
-  check(
-    swap.afterSecond?.includes('scarf-sky') === true &&
-      swap.afterSecond?.includes('scarf-moss') === false,
-    'The second scarf did not replace the first.',
-    swap.afterSecond,
-  );
-  check(
-    swap.firstDisplay === 'none' && swap.secondDisplay === 'block',
-    'The wrong scarf is visible after the swap.',
-    { first: swap.firstDisplay, second: swap.secondDisplay },
-  );
-
-  // The bed: worn items vanish at bedtime, the bed is the exception.
-  const bed = locker.bed ?? {};
-  check(
-    bed.afterEquip?.includes('scarf-moss') === true &&
-      bed.afterEquip?.includes('bed') === true,
-    'The scarf and the bed were not equipped together.',
-    bed.afterEquip,
-  );
-  check(bed.asleep === 'sleep', 'The test pet did not fall asleep.', bed.asleep);
-  check(
-    bed.bedAsleep === 'block',
-    'The bed is not visible while the pet sleeps.',
-    bed.bedAsleep,
-  );
-  check(
-    bed.scarfAsleep === 'none',
-    'The scarf stays visible at bedtime (it should curl away with the outfit).',
-    bed.scarfAsleep,
-  );
-  check(bed.bedAwake === 'none', 'The bed is visible while the pet is awake.', bed.bedAwake);
-  check(
-    bed.scarfAwake === 'block',
-    'The scarf did not come back after waking.',
-    bed.scarfAwake,
-  );
-  check(
-    bed.afterTakeOff?.includes('bed') === false &&
-      bed.afterTakeOff?.includes('scarf-moss') === false,
-    'Taking the scarf and bed off did not clear them.',
-    bed.afterTakeOff,
   );
 
   console.log('Phase 1 assertions passed.');

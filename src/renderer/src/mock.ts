@@ -11,7 +11,6 @@ export function mockSnapshot(): AppSnapshot {
       xp: 0,
       level: 1,
       facing: 1,
-      equipped: ['glasses'],
       animationPaused: false,
     },
     focus: {

@@ -4,7 +4,7 @@
 > original product specification. This file is the one we actually build from, and it gets
 > updated after every piece of work so you can always see where we are.
 >
-> **Last updated:** 2026-10-31 · **Repo:** `D:\pet` · **Branch:** `main`
+> **Last updated:** 2026-12-19 · **Repo:** `D:\pet` · **Branch:** `main`
 
 ---
 
@@ -43,6 +43,10 @@ Measured against all 88 functional requirements in the spec:
 testable, the main process owns state, the renderers are dumb projections, and the window
 behaviours (transparent, click-through, drag, tray, single-instance) are all correct. What
 is missing is depth, not direction.
+
+These counts are from the 2026-10-31 audit of the original spec. The three features built in
+December 2026 (app time, region screenshots, and coding-tool watchers) sit outside that
+original list and are recorded in §4 and the status log below.
 
 ### 1.1 What the previous execution actually did
 
@@ -128,7 +132,7 @@ A spec is a contract with the future team, not a checklist to complete. These ar
 | FR-OPS-07 Portable ZIP | NSIS installer only | One packaging target we can actually verify end-to-end |
 | FR-DEN-05 "every preference, searchable" (~30 settings) | 12–15 settings that all work, grouped; no search box | 12 good beats 30 half-done |
 | FR-ANI-03 Six idle micro-behaviours | Three really good ones: look-around, stretch, ear-flick | Depth over breadth |
-| FR-WIN-06 / ADR-0006 Eight per-state hit ellipses | Two: the body ellipse and a slightly larger one for the focus glasses | Per-state is over-built for a blob |
+| FR-WIN-06 / ADR-0006 Eight per-state hit ellipses | Art-derived regions per pose (standing, sleep, drag, celebrate) | Per-state is over-built for a blob |
 | IPC envelope `correlationId` / `retriable` | Typed error codes only | Local IPC between two renderers we control — correlation IDs are cargo cult |
 | Playwright E2E | Extend the existing smoke harness instead | It already launches real Electron and drives a real session. Better return |
 | FR-DAT-08 Diagnostic event log (30 days / 5 MB) | A rotating local log only; no separate event log | Two log systems is one too many |
@@ -137,6 +141,9 @@ A spec is a contract with the future team, not a checklist to complete. These ar
 ---
 
 ## 4. The stages
+
+> **Update 19 December 2026:** outfits, cosmetics and the Locker tab have been removed from
+> the app, the art and the save file. Entries below that mention them are kept as history.
 
 **Grouped into 9 commits; six of the original items are parked.** Each one is reviewed
 before the next starts. Nothing was dropped silently — the packaging half of Commit 7 is
@@ -257,6 +264,43 @@ personality — and where you polish it.*
 - [ ] The two doc contradictions the audit found, reconciled
 - [ ] The `docs/03-design/` documents brought in line with the character that shipped
 
+### The three new features — December 2026
+*Built from `FEATURE_PLAN.md`, one reviewed commit per piece. Everything stays local.*
+
+- [x] **One Windows bridge** (`src/main/win32.ts`) — one place asks Windows which window is
+      in front, which program owns it, how long since the last mouse or keyboard input, and
+      which programs are running. Every question falls back to "I don't know" instead of
+      crashing. The fullscreen check uses the same bridge.
+- [x] **Save file version 7** — adds app time (90 days of daily totals, per-app time and an
+      hour-by-hour picture) and coding-tool history (at most 200 runs) plus the alert switch.
+      Old save files upgrade without losing the pet, focus history or settings.
+- [x] **App time tracker** — notices the app in front every 5 seconds, puts idle, locked or
+      asleep time into Away, uses friendly names for common apps, never reads window titles,
+      and writes to the save file about once a minute.
+- [x] **The Time tab** — today's total, active vs Away, top apps as bars, a 7- or 30-day bar
+      chart, an hour strip, today's tool runs, a tracking switch and **Erase app time** with
+      two-press safety. Empty and error states are honest. The hour strip shows today's focus
+      minutes and block count beside it; finished focus blocks are **not** drawn on the strip
+      because the save file does not record which hour a block finished in.
+- [x] **Region screenshot** — right-click Mochi, use the tray menu, or press `Ctrl+Alt+S`.
+      The screen is captured before the dimmed selection windows appear; drag a box, press
+      Enter for the whole screen, or Escape to cancel. The picture is copied to the clipboard
+      and never saved to disk. `Ctrl+Alt+S` is listed in the Den's shortcuts.
+- [x] **Coding-tool watchers and state machine** — a pure state machine
+      (off, starting, working, needs you, finished, failed) waits before changing its mind and
+      reports one ending per run. Two watchers feed it: the process watcher (running program
+      plus processor activity, which always works but only guesses "needs you") and the
+      file watcher (when the tools' own log or history files last changed — timestamps only,
+      never contents). The optional exact OpenCode add-on is not built.
+- [x] **Mochi reacts** — busy, wave and celebrate use her existing poses; a small status tag
+      sits beside her. Alerts fire only when you are in another app, once per event, respect
+      quiet hours, and use the soft chime when sound is on. The Den's Home tab has a status
+      card, the Time tab lists today's runs, and Settings has watch and alert switches plus a
+      plain note that the exact OpenCode add-on is not available yet.
+- [ ] **Still needs your eyes** — light, dark and high contrast for the pet tag, Home card,
+      Time tab and Settings switches; screenshots at 100%, 125% and 150% scaling and with two
+      monitors; and the final walk-through with quiet hours on.
+
 ### Parked — not happening
 - [ ] ~~Rive renderer~~ — **decided against**. The art stays SVG, edited in any drawing
       tool and exported. The contract keeps the door open without the cost.
@@ -272,7 +316,7 @@ personality — and where you polish it.*
 
 ## 5. Explicitly not doing
 - macOS or Linux — the original spec says not planned.
-- Selling cosmetics — none in v1.
+- Selling cosmetics or looks — none in v1 (outfits were removed; no shop).
 - Rebinding hotkeys in the UI — the original spec's own post-v1 backlog.
 - Languages other than English — English only for v1.
 
@@ -299,6 +343,48 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 ## 7. Status log
 
 *Newest first. I add an entry after each piece of work.*
+
+### 2026-12-19 — Pet looks, stage 1: outfits and the Locker are gone
+
+The outfit/cosmetic feature is removed from the app, the art and the save file; classic
+Mochi now stands plain. Older entries below are kept as the build log.
+
+- **Removed:** the Locker tab and cosmetic UI in the Den, the cosmetic list and IPC
+  (`pet:equip`), the `equipped` save field, the cosmetic CSS keyframes/rules, the cosmetic
+  art groups and anchors/palette entries in the generator and art contract, and the
+  cosmetic smoke checks and tests.
+- **Save file version 8:** migration 8 drops the old `pet.equipped` list from older files;
+  migration 5 stays exactly as it shipped as history. A version 8 file keeps the pet,
+  focus history, settings, app time and tool history.
+- **Art:** `assets/pet/mochi.svg` regenerated from `scripts/build-pixel-mochi.mjs` as plain
+  classic Mochi (521 cells). The generator's contact shadow now actually emits into the SVG.
+- **Docs:** README, PRODUCT, DESIGN and PRIVACY no longer claim cosmetics, the Locker or a
+  scarf. The historical `docs/` specification is left for the later docs pass.
+- **Tests:** 315/315 (13 cosmetic tests removed, migration tests updated for v8). Checks:
+  typecheck 0, lint 0, tests 315/315, build ok, design detector 0 findings.
+- **Still owed by the user's eyes:** plain Mochi with its newly visible contact shadow, in
+  light/dark/high contrast and at each pet size.
+
+### 2026-12-19 — The three new features, privacy note, and final checks
+
+Step 8 of `FEATURE_PLAN.md` closes the December feature work. No app code changed in this
+pass — only documentation and the final checks.
+
+- **What shipped:** one Win32 bridge, save file version 7, quiet app-time tracking with the
+  Den's Time tab, region screenshots to the clipboard from the pet/tray menu and
+  `Ctrl+Alt+S`, and coding-tool watchers feeding Mochi's status tag, alerts, Home card, Time
+  history and Settings switches.
+- **Privacy note:** `PRIVACY.md` now says in plain English what Mochi saves, that it never
+  leaves this PC, what is never recorded, and how to erase app time, tool history or
+  everything. `README.md` links to it.
+- **Honest gaps, left visible:** the exact OpenCode add-on is still not built and Settings
+  says so plainly; "needs you" is still a guess from the process watcher; freebuff has no
+  status file; finished focus blocks are not drawn on the hour strip because the hour of a
+  block is not saved.
+- **Still owed by the user's own eyes:** light/dark/high-contrast checks on the new surfaces,
+  screenshots at 100/125/150% text size and with two monitors, and the final walk-through
+  with quiet hours on. The optional design-review re-run was not done in this pass.
+- Checks: typecheck 0, lint 0, 328/328 tests, build ok, design detector 0 findings.
 
 ### 2026-10-31 — The impeccable critique round-trip: 29/40, and the fixes
 

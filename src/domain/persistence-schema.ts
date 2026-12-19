@@ -1,7 +1,6 @@
 import { localDateKey } from '../shared/dates';
 import {
   AGENT_SESSION_LIMIT,
-  COSMETIC_IDS,
   CURRENT_SCHEMA_VERSION,
   DEFAULT_AGENT_WATCH,
   DEFAULT_SETTINGS,
@@ -9,9 +8,7 @@ import {
   PET_SCALES,
   WELLBEING_MAX_APPS_PER_DAY,
   WELLBEING_RETENTION_DAYS,
-  cosmeticSlot,
 } from '../shared/constants';
-import type { CosmeticId } from '../shared/constants';
 import { clampFocusConfig } from '../shared/focus-config';
 import type {
   AgentConfidence,
@@ -122,8 +119,8 @@ const MIGRATIONS: Record<number, Migration> = {
     };
   },
 
-  // 4 -> 5: what the pet is wearing is remembered, so the player can equip and
-  // unequip freely. A file with no choice on it starts with the glasses on.
+  // 4 -> 5: what the pet is wearing is remembered. Version 5 is kept exactly
+  // as it shipped; version 8 later removes the field again.
   5: (state) => {
     const pet = isRecord(state.pet) ? state.pet : {};
     return {
@@ -157,6 +154,13 @@ const MIGRATIONS: Record<number, Migration> = {
         notify: typeof agents.notify === 'boolean' ? agents.notify : true,
       },
     };
+  },
+
+  // 7 -> 8: the pet no longer wears cosmetics. Old files drop the list.
+  8: (state) => {
+    const pet = isRecord(state.pet) ? { ...state.pet } : {};
+    delete pet.equipped;
+    return { ...state, version: 8, pet };
   },
 };
 
@@ -238,7 +242,6 @@ const DEFAULT_PET: StoredPet = {
   level: 1,
   facing: 1,
   lastSeenAt: null,
-  equipped: ['glasses'],
 };
 
 function defaultFocus(today: string): FocusPersisted {
@@ -296,25 +299,7 @@ export function sanitisePet(value: unknown): StoredPet {
       typeof value.lastSeenAt === 'number' && Number.isFinite(value.lastSeenAt)
         ? value.lastSeenAt
         : null,
-    equipped: sanitiseEquipped(value.equipped),
   };
-}
-
-/**
- * Keep only what the pet can actually wear: known ids, no repeats, at most
- * one cosmetic per slot, and no empty strings.
- */
-function sanitiseEquipped(value: unknown): CosmeticId[] {
-  if (!Array.isArray(value)) return [...DEFAULT_PET.equipped];
-  const worn: CosmeticId[] = [];
-  for (const candidate of value) {
-    if (typeof candidate !== 'string') continue;
-    if (!COSMETIC_IDS.some((id) => id === candidate)) continue;
-    if (worn.includes(candidate as CosmeticId)) continue;
-    if (worn.some((id) => cosmeticSlot(id) === cosmeticSlot(candidate))) continue;
-    worn.push(candidate as CosmeticId);
-  }
-  return worn;
 }
 
 export function sanitiseSettings(value: unknown): Settings {

@@ -27,10 +27,9 @@ export const ART = {
 } as const;
 
 /**
- * The attachment points.
+ * The key points of the pet's own shape.
  *
- * Everything that can be added to the pet hangs off one of these, so a hat
- * always sits on the head and a mug always sits in the paw.
+ * Everything the animations and hit region refer to hangs off one of these.
  */
 export const ANCHORS = {
   /** The character's centre. */
@@ -39,16 +38,6 @@ export const ANCHORS = {
   head: { x: 100, y: 80 },
   /** The body's centre, where the belly is. */
   body: { x: 100, y: 160 },
-  /** The scarf knot: the centre column of the band's second row. */
-  scarfKnot: { x: 100, y: 128 },
-  /** Where a hat perches, between the ears on the flat head top. */
-  headAttach: { x: 100, y: 24 },
-  /** The middle of the face, where glasses sit. */
-  faceAttach: { x: 100, y: 78 },
-  /** The right paw, where a mug is held. */
-  pawAttach: { x: 153, y: 174 },
-  /** The ground, where a bed would sit. */
-  groundAttach: { x: 100, y: 212 },
   /** Where the tail leaves the body, the tail's wagging pivot. */
   tailRoot: { x: 148, y: 148 },
   /** The tip of the ears. */
@@ -78,39 +67,15 @@ export const ART_PALETTE = {
   spark: '#FFF7EA',
   /** Inside the ears and on the cheeks. */
   innerEar: '#F6906E',
-  /** The leaf hat and the moss scarf, in its two steps. */
-  moss: '#7FA05E',
-  mossDeep: '#5F8047',
-  /** The sky scarf, in its two steps. */
-  sky: '#6FA0D8',
-  skyDeep: '#4E7FB8',
-  /** The aurora scarf, at both ends of its wash. */
-  auroraLight: '#7EC8A9',
-  auroraDark: '#9A7FD1',
-  /** A small warmth the pet earned: the mug. */
-  warmAccent: '#E07A2B',
-  /** The bed the pet naps in. */
-  bed: '#FFF6E6',
 } as const;
 
 /**
  * The order the art is drawn in.
  *
- * The tail is behind the body, the scarf has a piece in front of the body and
- * a piece behind it, and the accessories sit on top of everything. There is
- * no separate outline layer: the ink ring is woven into the cells of each
- * part, in the same fill as the part itself.
+ * The tail is behind the body, the head sits on top of it, and the face is
+ * drawn last on the head. There is no separate outline layer: the ink ring is
+ * woven into the cells of each part, in the same fill as the part itself.
  */
-export const ART_LAYERS = [
-  'ground',
-  'tail',
-  'body',
-  'scarfBack',
-  'head',
-  'face',
-  'scarfFront',
-  'accessory',
-  'effects',
-] as const;
+export const ART_LAYERS = ['ground', 'tail', 'body', 'head', 'face', 'effects'] as const;
 
 export type ArtLayer = (typeof ART_LAYERS)[number];

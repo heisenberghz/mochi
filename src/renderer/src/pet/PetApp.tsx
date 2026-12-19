@@ -444,10 +444,7 @@ export function PetApp() {
   }, [behavior]);
 
   return (
-    <div
-      className={`pet-root${reducedMotion ? ' reduced' : ''}`}
-      data-cosmetics={pet.equipped.join(' ')}
-    >
+    <div className={`pet-root${reducedMotion ? ' reduced' : ''}`}>
       <div
         className="pet-scaled"
         style={{ zoom: petScale }}

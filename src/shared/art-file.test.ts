@@ -23,7 +23,6 @@ const REQUIRED_CLASSES = [
   'tail',
   'body',
   'belly',
-  'scarf-back',
   'head',
   'ears',
   'ear-left',
@@ -38,14 +37,6 @@ const REQUIRED_CLASSES = [
   'eye-closed',
   'mouth',
   'whiskers',
-  'scarf',
-  'scarf-band',
-  'scarf-knot',
-  'scarf-tail',
-  'accessory',
-  'scarf-moss',
-  'scarf-sky',
-  'scarf-aurora',
   'paws',
   'paw-left',
   'paw-right',
@@ -55,10 +46,6 @@ const REQUIRED_CLASSES = [
   'curl-body',
   'curl-head',
   'curl-tail',
-  'leaf-hat',
-  'mug',
-  'bed',
-  'glasses',
   'zzz',
   'zzz-letter',
   'zzz-one',
@@ -101,12 +88,6 @@ describe('the artwork file', () => {
     // head.x + 12.
     expect(art).toContain(`x="${ANCHORS.head.x - 28}"`);
     expect(art).toContain(`x="${ANCHORS.head.x + 12}"`);
-  });
-
-  it('ties the scarf at the knot anchor', () => {
-    // The knot is the dark centre column of the band: it starts one cell
-    // left of centre, at the top of the band's two rows.
-    expect(art).toContain(`y="${ANCHORS.scarfKnot.y - 8}"`);
   });
 
   it('holds no text, because the design rules forbid it', () => {
