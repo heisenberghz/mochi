@@ -3,11 +3,13 @@ import {
   AGENT_SESSION_LIMIT,
   CURRENT_SCHEMA_VERSION,
   DEFAULT_AGENT_WATCH,
+  DEFAULT_LOOK,
   DEFAULT_SETTINGS,
   FOCUS_DEFAULTS,
   PET_SCALES,
   WELLBEING_MAX_APPS_PER_DAY,
   WELLBEING_RETENTION_DAYS,
+  isLookId,
 } from '../shared/constants';
 import { clampFocusConfig } from '../shared/focus-config';
 import type {
@@ -162,6 +164,20 @@ const MIGRATIONS: Record<number, Migration> = {
     delete pet.equipped;
     return { ...state, version: 8, pet };
   },
+
+  // 8 -> 9: the pet remembers which free look it shows. Older files start as
+  // classic Mochi; a half-migrated file that already picked a valid look keeps it.
+  9: (state) => {
+    const pet = isRecord(state.pet) ? state.pet : {};
+    return {
+      ...state,
+      version: 9,
+      pet: {
+        ...pet,
+        look: isLookId(pet.look) ? pet.look : DEFAULT_LOOK,
+      },
+    };
+  },
 };
 
 export interface MigrationOutcome {
@@ -241,6 +257,7 @@ const DEFAULT_PET: StoredPet = {
   xp: 0,
   level: 1,
   facing: 1,
+  look: DEFAULT_LOOK,
   lastSeenAt: null,
 };
 
@@ -295,6 +312,7 @@ export function sanitisePet(value: unknown): StoredPet {
     xp: Math.max(0, Math.round(num('xp', 0, 0, 10_000_000))),
     level: Math.max(1, Math.round(num('level', 1, 1, 20))),
     facing,
+    look: isLookId(value.look) ? value.look : DEFAULT_LOOK,
     lastSeenAt:
       typeof value.lastSeenAt === 'number' && Number.isFinite(value.lastSeenAt)
         ? value.lastSeenAt

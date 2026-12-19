@@ -347,6 +347,7 @@ export class MochiController {
         `({
           root: !!document.querySelector('.pet-root'),
           svg: !!document.querySelector('.pet-svg'),
+          look: document.querySelector('.pet-sprite')?.getAttribute('data-look') ?? null,
           cosmetics: document.querySelector('.pet-root')?.hasAttribute('data-cosmetics') ?? null,
           sprite: document.querySelector('.pet-sprite')?.className ?? null,
           bodyBackground: getComputedStyle(document.body).backgroundColor,
@@ -1667,6 +1668,14 @@ export class MochiController {
       if (!fromPet(event)) return { ok: false };
       if (!isPoint(payload)) return { ok: false, error: 'invalid cursor' };
       this.showContextMenu();
+      return { ok: true };
+    });
+
+    ipcMain.handle('pet:setLook', (event, payload: unknown): OkResult => {
+      if (!fromApp(event)) return { ok: false };
+      if (!this.brain.setLook(payload)) return { ok: false, error: 'unknown look' };
+      this.persistNow();
+      this.broadcast();
       return { ok: true };
     });
 

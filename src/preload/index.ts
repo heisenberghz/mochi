@@ -9,6 +9,7 @@ import type {
   FocusConfig,
   FocusConfigResult,
   InsightsView,
+  LookId,
   MochiApi,
   OkResult,
   Point,
@@ -101,6 +102,7 @@ const api: MochiApi = {
     ipcRenderer.invoke('focus:updateConfig', patch) as Promise<FocusConfigResult>,
   updateSettings: (patch: Partial<Settings>) =>
     ipcRenderer.invoke('settings:update', patch) as Promise<SettingsResult>,
+  setLook: (look: LookId) => ipcRenderer.invoke('pet:setLook', look) as Promise<OkResult>,
   setPetVisible: (visible: boolean) =>
     ipcRenderer.invoke('window:setPetVisible', visible) as Promise<OkResult>,
   getInsights: () => ipcRenderer.invoke('insights:get') as Promise<InsightsView>,

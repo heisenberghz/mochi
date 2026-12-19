@@ -73,6 +73,11 @@ async function main() {
   check(result.dom?.root, 'Pet renderer did not mount.');
   check(result.dom?.svg, 'Pet renderer did not mount.');
   check(
+    result.dom?.look === 'mochi',
+    'The pet did not start with the classic Mochi look.',
+    result.dom?.look,
+  );
+  check(
     result.dom?.cosmetics === false,
     'The pet still carries the removed cosmetics attribute.',
     result.dom?.cosmetics,

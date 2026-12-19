@@ -31,6 +31,7 @@ describe('Store', () => {
 
     expect(store.state.version).toBe(CURRENT_SCHEMA_VERSION);
     expect(store.state.settings.petName).toBe('Mochi');
+    expect(store.state.pet.look).toBe('mochi');
     expect(store.state.hasSeenWelcome).toBe(false);
     expect(store.state.focus.active).toBeNull();
   });
@@ -42,6 +43,30 @@ describe('Store', () => {
 
     const reloaded = new Store(dir);
     expect(reloaded.state.settings.petName).toBe('Biscuit');
+  });
+
+  it('saves the pet view look and reads it back', () => {
+    const store = new Store(dir);
+    store.setPet(
+      {
+        behavior: 'idle',
+        mode: 'awake',
+        look: 'darth-vader',
+        energy: 80,
+        mood: 70,
+        xp: 12,
+        level: 1,
+        facing: 1,
+        animationPaused: false,
+      },
+      1_000,
+    );
+    store.flush();
+
+    const reloaded = new Store(dir);
+    expect(reloaded.state.pet.look).toBe('darth-vader');
+    expect(reloaded.state.pet.xp).toBe(12);
+    expect(reloaded.state.pet.lastSeenAt).toBe(1_000);
   });
 
   it('leaves the state file as valid JSON', () => {

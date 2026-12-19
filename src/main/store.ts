@@ -326,6 +326,7 @@ export class Store {
       xp: pet.xp,
       level: pet.level,
       facing: pet.facing,
+      look: pet.look,
       lastSeenAt,
     };
   }

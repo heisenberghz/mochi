@@ -13,8 +13,8 @@ export type Behavior =
   | 'celebrate'
   | 'drag';
 
-export type { PetScale } from './constants';
-import type { PetScale } from './constants';
+export type { LookId, PetScale } from './constants';
+import type { LookId, PetScale } from './constants';
 
 export type PetMode = 'awake' | 'focus' | 'sleep' | 'drag';
 
@@ -32,6 +32,8 @@ export interface Point {
 export interface PetView {
   behavior: Behavior;
   mode: PetMode;
+  /** Which free look the pet is showing. */
+  look: LookId;
   energy: number;
   mood: number;
   xp: number;
@@ -318,6 +320,8 @@ export interface MochiApi {
   focus(action: FocusAction): Promise<OkResult>;
   updateFocusConfig(patch: Partial<FocusConfig>): Promise<FocusConfigResult>;
   updateSettings(patch: Partial<Settings>): Promise<SettingsResult>;
+  /** Choose which free look the pet shows. The choice is saved straight away. */
+  setLook(look: LookId): Promise<OkResult>;
   setPetVisible(visible: boolean): Promise<OkResult>;
   /** Listen for a sound the main process asks the pet to play. */
   onSound(cb: (sound: { kind: 'chime' }) => void): () => void;

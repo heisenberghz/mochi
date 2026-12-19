@@ -43,6 +43,29 @@ export const WALK_DURATION_MAX_MS = 5200;
 export const WALK_SPEED_DIP_PER_SECOND = 70;
 
 /**
+ * The six looks the pet can wear. They are all free and can be switched at
+ * any time; the first one is the classic Mochi everyone starts with.
+ */
+export const LOOKS = [
+  { id: 'mochi', label: 'Mochi' },
+  { id: 'darth-vader', label: 'Darth Vader' },
+  { id: 'charmander', label: 'Charmander' },
+  { id: 'grogu', label: 'Grogu' },
+  { id: 'spider-man-pixel', label: 'Spider-Man (Pixel)' },
+  { id: 'spider-man-chibi', label: 'Spider-Man (Chibi)' },
+] as const;
+
+export type LookId = (typeof LOOKS)[number]['id'];
+
+export const LOOK_IDS: readonly LookId[] = LOOKS.map((look) => look.id);
+
+export const DEFAULT_LOOK: LookId = 'mochi';
+
+export function isLookId(value: unknown): value is LookId {
+  return typeof value === 'string' && LOOK_IDS.some((id) => id === value);
+}
+
+/**
  * The steps the pet can be scaled to.
  *
  * These are not free choices: the sprite is pixel art on an 8-unit cell, and
@@ -138,7 +161,7 @@ export const FOCUS_BREAK_XP = 2;
  * The schema version this build writes. Bump it whenever the persisted shape
  * changes, and add a migration for the previous version.
  */
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 
 /** How much app-time history the save file keeps. */
 export const WELLBEING_RETENTION_DAYS = 90;

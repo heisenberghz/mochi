@@ -7,6 +7,7 @@ import v5Fixture from './fixtures/state-v5.json';
 import v6Fixture from './fixtures/state-v6.json';
 import v7Fixture from './fixtures/state-v7.json';
 import v8Fixture from './fixtures/state-v8.json';
+import v9Fixture from './fixtures/state-v9.json';
 import {
   migrateState,
   SchemaError,
@@ -23,7 +24,7 @@ describe('migrateState', () => {
   it('upgrades a version 1 file', () => {
     const outcome = migrateState(v1Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(outcome.applied).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -51,6 +52,7 @@ describe('migrateState', () => {
     // at the normal size.
     expect(state.settings.petScale).toBe(1);
     expect(state.pet.lastSeenAt).toBeNull();
+    expect(state.pet.look).toBe('mochi');
   });
 
   it('gives a version 1 file a focus section', () => {
@@ -249,7 +251,7 @@ describe('the version 2 to 3 migration', () => {
   it('upgrades a version 2 file', () => {
     const outcome = migrateState(v2Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(outcome.applied).toEqual([3, 4, 5, 6, 7, 8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -291,7 +293,7 @@ describe('the version 3 to 4 migration', () => {
   it('upgrades a version 3 file', () => {
     const outcome = migrateState(v3Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([4, 5, 6, 7, 8]);
+    expect(outcome.applied).toEqual([4, 5, 6, 7, 8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -337,7 +339,7 @@ describe('the version 4 to 5 migration', () => {
   it('upgrades a version 4 file', () => {
     const outcome = migrateState(v4Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([5, 6, 7, 8]);
+    expect(outcome.applied).toEqual([5, 6, 7, 8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -374,7 +376,7 @@ describe('the version 5 to 6 migration', () => {
   it('upgrades a version 5 file', () => {
     const outcome = migrateState(v5Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([6, 7, 8]);
+    expect(outcome.applied).toEqual([6, 7, 8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
   });
 
@@ -425,7 +427,7 @@ describe('a version 6 file', () => {
   it('gains the notification switch without losing anything', () => {
     const outcome = migrateState(v6Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([7, 8]);
+    expect(outcome.applied).toEqual([7, 8, 9]);
     expect(outcome.state.agents.notify).toBe(true);
     expect(outcome.state.agents.exactAlerts).toBe(true);
     expect(outcome.state.wellbeing.days['2026-03-09']?.apps['Code.exe']).toBe(3_600_000);
@@ -436,12 +438,13 @@ describe('a version 7 file', () => {
   it('drops the outfit list without losing anything else', () => {
     const outcome = migrateState(v7Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([8]);
+    expect(outcome.applied).toEqual([8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
     expect('equipped' in outcome.state.pet).toBe(false);
     expect(outcome.state.pet.energy).toBe(v7Fixture.pet.energy);
     expect(outcome.state.pet.mood).toBe(v7Fixture.pet.mood);
     expect(outcome.state.pet.xp).toBe(v7Fixture.pet.xp);
+    expect(outcome.state.pet.look).toBe('mochi');
     expect(outcome.state.agents.notify).toBe(true);
     expect(outcome.state.agents.exactAlerts).toBe(true);
     expect(outcome.state.wellbeing.days['2026-03-09']?.apps['Code.exe']).toBe(3_600_000);
@@ -454,21 +457,73 @@ describe('a version 7 file', () => {
 });
 
 describe('a version 8 file', () => {
-  it('changes nothing when it is migrated again', () => {
+  it('upgrades to version 9 with classic Mochi as its look', () => {
     const outcome = migrateState(v8Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([]);
-    expect(outcome.state).toEqual(v8Fixture);
+    expect(outcome.applied).toEqual([9]);
+    expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
+    expect(outcome.state.pet.look).toBe('mochi');
+    expect(outcome.state.pet.energy).toBe(v8Fixture.pet.energy);
+    expect(outcome.state.pet.mood).toBe(v8Fixture.pet.mood);
+    expect(outcome.state.pet.xp).toBe(v8Fixture.pet.xp);
+    expect(outcome.state.agents.exactAlerts).toBe(true);
+    expect(outcome.state.wellbeing.days['2026-03-09']?.apps['Code.exe']).toBe(3_600_000);
   });
 
-  it('drops an outfit list even from a current file', () => {
+  it('keeps a look a half-migrated file already chose', () => {
+    const outcome = migrateState(
+      { ...v8Fixture, pet: { ...v8Fixture.pet, look: 'grogu' } },
+      TODAY,
+    );
+
+    expect(outcome.state.pet.look).toBe('grogu');
+  });
+
+  it('falls back to Mochi for a look it does not know', () => {
+    const outcome = migrateState(
+      { ...v8Fixture, pet: { ...v8Fixture.pet, look: 'not-a-look' } },
+      TODAY,
+    );
+
+    expect(outcome.state.pet.look).toBe('mochi');
+  });
+
+  it('drops an outfit list from a version 8 file', () => {
     const outcome = migrateState(
       { ...v8Fixture, pet: { ...v8Fixture.pet, equipped: ['glasses'] } },
       TODAY,
     );
 
-    expect(outcome.applied).toEqual([]);
+    expect(outcome.applied).toEqual([9]);
     expect('equipped' in outcome.state.pet).toBe(false);
+    expect(outcome.state.pet.look).toBe('mochi');
+  });
+});
+
+describe('a version 9 file', () => {
+  it('changes nothing when it is migrated again', () => {
+    const outcome = migrateState(v9Fixture, TODAY);
+
+    expect(outcome.applied).toEqual([]);
+    expect(outcome.state).toEqual(v9Fixture);
+  });
+
+  it('keeps a different valid look', () => {
+    const outcome = migrateState(
+      { ...v9Fixture, pet: { ...v9Fixture.pet, look: 'spider-man-pixel' } },
+      TODAY,
+    );
+
+    expect(outcome.state.pet.look).toBe('spider-man-pixel');
+  });
+
+  it('falls back to Mochi when a current file has an unknown look', () => {
+    const outcome = migrateState(
+      { ...v9Fixture, pet: { ...v9Fixture.pet, look: 'unknown' } },
+      TODAY,
+    );
+
+    expect(outcome.state.pet.look).toBe('mochi');
   });
 });
 
@@ -568,10 +623,11 @@ describe('the whole chain', () => {
   it('takes a version 1 file all the way to the current version', () => {
     const outcome = migrateState(v1Fixture, TODAY);
 
-    expect(outcome.applied).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(outcome.applied).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
     expect(outcome.state.version).toBe(CURRENT_SCHEMA_VERSION);
     expect(outcome.state.focus.config).toEqual(FOCUS_DEFAULTS);
     expect(outcome.state.pet.lastSeenAt).toBeNull();
+    expect(outcome.state.pet.look).toBe('mochi');
     expect('equipped' in outcome.state.pet).toBe(false);
   });
 });
@@ -581,6 +637,7 @@ describe('defaultPersistedState', () => {  it('starts a fresh install with nothi
 
     expect(state.version).toBe(CURRENT_SCHEMA_VERSION);
     expect(state.pet.xp).toBe(0);
+    expect(state.pet.look).toBe('mochi');
     expect('equipped' in state.pet).toBe(false);
     expect(state.placement).toBeNull();
     expect(state.hasSeenWelcome).toBe(false);

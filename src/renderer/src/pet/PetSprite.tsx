@@ -2,11 +2,12 @@ import type { CSSProperties, RefObject } from 'react';
 import { ANCHORS } from '../../../shared/art-anchors';
 import { WALK_CYCLE_MS } from '../../../shared/constants';
 import type { Emotion } from '../../../shared/emotion';
-import type { Behavior } from '../../../shared/types';
-import petArt from '../../../../assets/pet/mochi.svg?raw';
+import type { Behavior, LookId } from '../../../shared/types';
+import { artForLook } from './look-art';
 
 interface PetSpriteProps {
   behavior: Behavior;
+  look: LookId;
   facing: -1 | 1;
   poked: boolean;
   interactive: boolean;
@@ -25,13 +26,14 @@ interface PetSpriteProps {
 /**
  * The pet's artwork.
  *
- * It lives in `assets/pet/mochi.svg` so it can be opened in any drawing tool
- * and edited directly. It is injected rather than linked, because the
- * animations in `pet.css` reach inside it and a linked file would be sealed
- * off from them.
+ * Each look's generated SVG lives in `assets/pet/` so it can be opened in any
+ * drawing tool and checked directly. It is injected rather than linked,
+ * because the animations in `pet.css` reach inside it and a linked file would
+ * be sealed off from them.
  */
 export function PetSprite({
   behavior,
+  look,
   facing,
   poked,
   interactive,
@@ -66,10 +68,11 @@ export function PetSprite({
       className={classes}
       aria-hidden="true"
       ref={spriteRef}
+      data-look={look}
       data-facing={facing}
       data-emotion={emotion}
       style={style}
-      dangerouslySetInnerHTML={{ __html: petArt }}
+      dangerouslySetInnerHTML={{ __html: artForLook(look) }}
     />
   );
 }

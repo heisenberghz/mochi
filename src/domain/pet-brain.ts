@@ -1,4 +1,5 @@
 import {
+  DEFAULT_LOOK,
   MAX_OFFLINE_HOURS,
   MICRO_BEHAVIOR_IDLE_SECONDS,
   MICRO_BEHAVIOR_INTERVAL_MAX_MS,
@@ -18,9 +19,10 @@ import {
   WALK_DURATION_MIN_MS,
   WALK_INTERVAL_MAX_MS,
   WALK_INTERVAL_MIN_MS,
+  isLookId,
 } from '../shared/constants';
 import { localDateKey } from '../shared/dates';
-import type { Behavior, PetMode, PetView } from '../shared/types';
+import type { Behavior, LookId, PetMode, PetView } from '../shared/types';
 
 export interface BrainContext {
   idleSeconds: number;
@@ -51,6 +53,8 @@ export interface StoredPet {
   xp: number;
   level: number;
   facing: -1 | 1;
+  /** Which free look the pet shows. */
+  look: LookId;
   /** When the user was last here, so the pet can catch up. */
   lastSeenAt: number | null;
 }
@@ -178,6 +182,7 @@ export class PetBrain {
   private xp = 0;
   private level = 1;
   private facing: -1 | 1 = 1;
+  private look: LookId = DEFAULT_LOOK;
 
   private until = 0;
   /** When the watchdog gives up on the current behaviour. */
@@ -229,6 +234,7 @@ export class PetBrain {
       this.level = levelForXp(this.xp);
     }
     if (pet.facing === 1 || pet.facing === -1) this.facing = pet.facing;
+    if (isLookId(pet.look)) this.look = pet.look;
 
     const lastSeen = typeof pet.lastSeenAt === 'number' ? pet.lastSeenAt : null;
     this.lastSeenAt = now;
@@ -265,6 +271,7 @@ export class PetBrain {
     return {
       behavior: this.behavior,
       mode: this.mode,
+      look: this.look,
       energy: Math.round(this.energy * 10) / 10,
       mood: Math.round(this.mood * 10) / 10,
       xp: this.xp,
@@ -409,6 +416,16 @@ export class PetBrain {
 
   flipFacing(): void {
     this.facing = this.facing === 1 ? -1 : 1;
+  }
+
+  /**
+   * Change the pet's look. All looks are free, so there is nothing to unlock
+   * or spend; only a look the app knows is accepted.
+   */
+  setLook(look: unknown): boolean {
+    if (!isLookId(look)) return false;
+    this.look = look;
+    return true;
   }
 
   startDrag(now: number): void {

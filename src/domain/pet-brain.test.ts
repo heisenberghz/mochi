@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LOOKS } from '../shared/constants';
 import { PetBrain, levelForXp } from './pet-brain';
 
 const context = {
@@ -436,6 +437,58 @@ describe('PetBrain watchdog', () => {
     brain.tick(now + 201_000, still);
 
     expect(brain.snapshot().animationPaused).toBe(false);
+  });
+});
+
+describe('PetBrain looks', () => {
+  it('starts as classic Mochi', () => {
+    const brain = new PetBrain({ now: 1_000_000, rng: () => 0 });
+
+    expect(brain.snapshot().look).toBe('mochi');
+  });
+
+  it('switches freely to every look without changing progress', () => {
+    const brain = new PetBrain({ now: 1_000_000, rng: () => 0 });
+    brain.restore({ energy: 42, mood: 64, xp: 70 }, 1_000_000);
+    const before = brain.snapshot();
+
+    for (const look of LOOKS) {
+      expect(brain.setLook(look.id)).toBe(true);
+      expect(brain.snapshot().look).toBe(look.id);
+    }
+
+    const after = brain.snapshot();
+    expect(after.energy).toBe(before.energy);
+    expect(after.mood).toBe(before.mood);
+    expect(after.xp).toBe(before.xp);
+    expect(after.level).toBe(before.level);
+  });
+
+  it('refuses a look it does not know', () => {
+    const brain = new PetBrain({ now: 1_000_000, rng: () => 0 });
+    expect(brain.setLook('grogu')).toBe(true);
+
+    expect(brain.setLook('not-a-look')).toBe(false);
+    expect(brain.setLook(null)).toBe(false);
+    expect(brain.snapshot().look).toBe('grogu');
+  });
+
+  it('restores the saved look', () => {
+    const brain = new PetBrain({ now: 1_000_000, rng: () => 0 });
+
+    brain.restore({ look: 'charmander' }, 1_000_000);
+
+    expect(brain.snapshot().look).toBe('charmander');
+  });
+
+  it('ignores a missing or unknown look when restoring', () => {
+    const brain = new PetBrain({ now: 1_000_000, rng: () => 0 });
+
+    brain.restore({}, 1_000_000);
+    expect(brain.snapshot().look).toBe('mochi');
+
+    brain.restore({ look: 'unknown' as never }, 1_000_000);
+    expect(brain.snapshot().look).toBe('mochi');
   });
 });
 

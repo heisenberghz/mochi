@@ -262,8 +262,8 @@ Open a terminal in `D:\pet` and run these. They mean:
 
 - `npm run typecheck` — checks the code makes sense.
 - `npm run lint` — checks the code follows our rules.
-- `npm test` — runs the tests. There are 315 now (down from 328 because the 13 cosmetic
-  tests were removed with outfits); that number must not go down.
+- `npm test` — runs the tests. There are 329 now (stage 1 removed 13 cosmetic tests; stage 2
+  added 14 look-foundation tests); that number must not go down.
 - `npm run build` — makes sure the app still builds.
 - The last command — checks the Den's design. It must say **0 problems**.
 
@@ -353,4 +353,10 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   and the Locker are removed from the app, art, save data, tests and smoke checks; the save
   file is version 8 (migration drops the old equipped list); classic Mochi is regenerated
   plain. Checks: typecheck 0, lint 0, 315/315 tests, build ok, detector 0.
+- **19 December 2026 — Pet looks, stage 2 done (not committed yet).** The save file is
+  version 9 with one validated `look` field; old files start as classic Mochi, all six look
+  IDs and real names are defined once, and the pet brain accepts only known looks for free.
+  `pet:setLook` saves and broadcasts a switch straight away, and the sprite carries
+  `data-look` while the five unbuilt looks safely fall back to Mochi art until stage 3.
+  No Den Looks tab yet. Checks: typecheck 0, lint 0, 329/329 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

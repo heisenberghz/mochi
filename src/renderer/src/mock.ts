@@ -1,4 +1,4 @@
-import { FOCUS_DEFAULTS } from '../../shared/constants';
+import { DEFAULT_LOOK, FOCUS_DEFAULTS } from '../../shared/constants';
 import type { AppSnapshot } from '../../shared/types';
 
 export function mockSnapshot(): AppSnapshot {
@@ -6,6 +6,7 @@ export function mockSnapshot(): AppSnapshot {
     pet: {
       behavior: 'idle',
       mode: 'awake',
+      look: DEFAULT_LOOK,
       energy: 80,
       mood: 70,
       xp: 0,

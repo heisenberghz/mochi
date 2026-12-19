@@ -344,6 +344,28 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 
 *Newest first. I add an entry after each piece of work.*
 
+### 2026-12-19 — Pet looks, stage 2: look storage and switching foundation
+
+The app can now remember and switch a free look. Nothing visible has changed yet: there is
+no Den Looks tab, and the five looks still use the classic Mochi art until stage 3.
+
+- **Look identity:** all six looks are defined once in `src/shared/constants.ts` — classic
+  Mochi, Darth Vader, Charmander, Grogu, Spider-Man (Pixel) and Spider-Man (Chibi). All are
+  free, `DEFAULT_LOOK` is `mochi`, and unknown IDs are refused.
+- **Save file version 9:** migration 9 gives older files `look: "mochi"` while keeping a
+  valid look already present; a bad or unknown look falls back to Mochi. The new
+  `state-v9.json` fixture covers the current shape.
+- **Brain and bridge:** `PetBrain` restores, snapshots and validates `look` without changing
+  progress. `Store.setPet` persists it, and `pet:setLook` (exposed as `setLook` in preload)
+  validates, saves immediately and broadcasts.
+- **Sprite:** `PetSprite` renders the chosen look through a small look-to-art registry and
+  carries `data-look`. Until stage 3, the other five looks safely fall back to Mochi's SVG.
+- **Checks:** typecheck 0, lint 0, 329/329 tests, build ok, design detector 0 findings. The
+  smoke harness was not run in this pass; its new default-look assertion is ready for
+  stage 4's restart check.
+- **Still owed by the user's eyes:** nothing new to review yet; the looks themselves arrive
+  in stage 3.
+
 ### 2026-12-19 — Pet looks, stage 1: outfits and the Locker are gone
 
 The outfit/cosmetic feature is removed from the app, the art and the save file; classic

@@ -521,6 +521,7 @@ export function PetApp() {
           >
             <PetSprite
               behavior={behavior}
+              look={pet.look}
               facing={pet.facing}
               poked={poked}
               interactive={interactive}
