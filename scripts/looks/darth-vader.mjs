@@ -33,12 +33,12 @@ export function buildDarthVader() {
     path(
       'M 100 112 C 80 112 64 124 54 144 C 46 160 40 178 36 194 C 48 196 60 196 72 194 C 62 178 62 158 72 140 Z',
       PALETTE.capeLight,
-      { opacity: 0.45, cls: 'tail' },
+      { opacity: 0.26, cls: 'tail' },
     ),
     path(
       'M 100 112 C 120 112 136 124 146 144 C 154 160 160 178 164 194 C 152 196 140 196 128 194 C 138 178 138 158 128 140 Z',
       PALETTE.capeLight,
-      { opacity: 0.25, cls: 'tail' },
+      { opacity: 0.14, cls: 'tail' },
     ),
   ].join('');
 
@@ -71,7 +71,9 @@ export function buildDarthVader() {
       PALETTE.armor,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    path('M 68 132 C 61 142 61 153 66 163 C 74 158 78 148 78 138 Z', PALETTE.armorLight),
+    path('M 68 132 C 61 142 61 153 66 163 C 74 158 78 148 78 138 Z', PALETTE.armorLight, {
+      opacity: 0.45,
+    }),
     path('M 132 132 C 139 142 139 153 134 163 C 126 158 122 148 122 138 Z', PALETTE.armorDark),
     // A dark belt of shadow where the legs meet.
     path('M 93 164 L 107 164 L 109 183 L 91 183 Z', PALETTE.armorDark),
@@ -81,14 +83,14 @@ export function buildDarthVader() {
     // Left arm crosses toward the right hip.
     strokePath('M 68 139 C 80 155 96 163 113 161', PALETTE.ink, 17),
     strokePath('M 68 139 C 80 155 96 163 113 161', PALETTE.armorDark, 11),
-    strokePath('M 70 139 C 80 150 90 156 100 158', PALETTE.armorLight, 2.4, { opacity: 0.85 }),
+    strokePath('M 70 139 C 80 150 90 156 100 158', PALETTE.armorLight, 1.8, { opacity: 0.45 }),
     // Right arm crosses over it, toward the left hip.
     strokePath('M 132 139 C 120 155 104 163 87 161', PALETTE.ink, 17),
     strokePath('M 132 139 C 120 155 104 163 87 161', PALETTE.armor, 11),
-    strokePath('M 130 139 C 120 150 110 156 100 158', PALETTE.armorLight, 2.4, { opacity: 0.8 }),
+    strokePath('M 130 139 C 120 150 110 156 100 158', PALETTE.armorLight, 1.8, { opacity: 0.4 }),
     // The black gloves meet in the middle.
     ellipse(100, 161, 9, 7, PALETTE.helmetDeep, { stroke: PALETTE.ink, strokeWidth: 2.4 }),
-    strokePath('M 95 158 C 98 156 102 156 105 158', PALETTE.armorLight, 1.8, { opacity: 0.7 }),
+    strokePath('M 95 158 C 98 156 102 156 105 158', PALETTE.armorLight, 1.6, { opacity: 0.4 }),
   ].join('');
 
   const belly = [
@@ -134,7 +136,7 @@ export function buildDarthVader() {
     path(
       'M 100 13 C 82 13 68 23 62 40 C 58 52 54 66 49 78 C 61 68 80 60 99 58 Z',
       PALETTE.helmetLight,
-      { opacity: 0.38 },
+      { opacity: 0.22 },
     ),
     path(
       'M 100 13 C 120 13 134 23 140 40 C 144 52 148 66 153 78 C 141 68 122 60 103 58 Z',
@@ -144,7 +146,7 @@ export function buildDarthVader() {
     path(
       'M 93 8 C 93 25 94 43 96 61 L 104 61 C 106 43 107 25 107 8 Z',
       PALETTE.helmetLight,
-      { stroke: PALETTE.ink, strokeWidth: 1.8, opacity: 0.85 },
+      { stroke: PALETTE.ink, strokeWidth: 1.8, opacity: 0.35 },
     ),
     strokePath('M 46 64 C 62 55 82 54 96 61 L 100 58 L 104 61 C 118 54 138 55 154 64', PALETTE.ink, 4),
     // Mask, nose cap and silver tusks.
@@ -198,22 +200,14 @@ export function buildDarthVader() {
     group(
       'eye-open eye-left',
       eyeLeft +
-        strokePath('M 57 66 C 65 61 78 61 86 66', PALETTE.helmetLight, 1.6, { opacity: 0.5 }) +
-        group(
-          'eye-bright',
-          ellipse(61, 68, 4, 2.4, PALETTE.spark, { opacity: 0.9 }) +
-            ellipse(81, 82, 1.8, 1.4, PALETTE.spark, { opacity: 0.65 }),
-        ),
+        strokePath('M 57 66 C 65 61 78 61 86 66', PALETTE.helmetLight, 1.4, { opacity: 0.28 }) +
+        group('eye-bright', ellipse(61, 68, 3, 1.6, PALETTE.helmetLight, { opacity: 0.55 })),
     ),
     group(
       'eye-open eye-right',
       eyeRight +
-        strokePath('M 143 66 C 135 61 122 61 114 66', PALETTE.helmetLight, 1.6, { opacity: 0.5 }) +
-        group(
-          'eye-bright',
-          ellipse(139, 68, 4, 2.4, PALETTE.spark, { opacity: 0.9 }) +
-            ellipse(119, 82, 1.8, 1.4, PALETTE.spark, { opacity: 0.65 }),
-        ),
+        strokePath('M 143 66 C 135 61 122 61 114 66', PALETTE.helmetLight, 1.4, { opacity: 0.28 }) +
+        group('eye-bright', ellipse(139, 68, 3, 1.6, PALETTE.helmetLight, { opacity: 0.55 })),
     ),
     closedEyes(
       PALETTE.silver,
@@ -245,7 +239,7 @@ export function buildDarthVader() {
       PALETTE.armor,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 64 195 C 73 192 86 192 93 195', PALETTE.armorLight, 2.4),
+    strokePath('M 64 195 C 73 192 86 192 93 195', PALETTE.armorLight, 2, { opacity: 0.5 }),
     path('M 91 197 C 95 198 98 201 98 205 L 91 205 Z', PALETTE.silver),
   ].join('');
   const rightBoot = [
@@ -254,7 +248,7 @@ export function buildDarthVader() {
       PALETTE.armor,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 136 195 C 127 192 114 192 107 195', PALETTE.armorLight, 2.4),
+    strokePath('M 136 195 C 127 192 114 192 107 195', PALETTE.armorLight, 2, { opacity: 0.5 }),
     path('M 109 197 C 105 198 102 201 102 205 L 109 205 Z', PALETTE.silver),
   ].join('');
 
@@ -264,7 +258,9 @@ export function buildDarthVader() {
     group(
       'curl-body',
       ellipse(108, 196, 43, 13, PALETTE.armor, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
-        path('M 72 192 C 84 187 99 187 112 190 C 104 194 86 195 72 192 Z', PALETTE.armorLight) +
+        path('M 72 192 C 84 187 99 187 112 190 C 104 194 86 195 72 192 Z', PALETTE.armorLight, {
+          opacity: 0.4,
+        }) +
         circle(112, 193, 2.6, PALETTE.red) +
         circle(119, 193, 2.6, PALETTE.spark) +
         circle(126, 193, 2.6, PALETTE.green),
@@ -272,7 +268,9 @@ export function buildDarthVader() {
     group(
       'curl-head',
       ellipse(62, 189, 20, 16, PALETTE.helmet, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
-        path('M 47 184 C 51 178 59 175 67 177 C 61 182 55 186 47 184 Z', PALETTE.helmetLight) +
+        path('M 47 184 C 51 178 59 175 67 177 C 61 182 55 186 47 184 Z', PALETTE.helmetLight, {
+          opacity: 0.5,
+        }) +
         ellipse(58, 190, 5, 4, PALETTE.lens) +
         strokePath('M 70 195 L 70 202', PALETTE.silver, 2) +
         strokePath('M 75 194 L 75 202', PALETTE.silver, 2),

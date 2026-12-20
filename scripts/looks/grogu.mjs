@@ -27,9 +27,9 @@ export function buildGrogu() {
       PALETTE.robeDark,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE, cls: 'tail-outline' },
     ),
-    strokePath('M 139 174 C 150 181 157 190 160 199', PALETTE.robeLight, 2.6, {
+    strokePath('M 139 174 C 150 181 157 190 160 199', PALETTE.robeLight, 2, {
       cls: 'tail',
-      opacity: 0.65,
+      opacity: 0.35,
     }),
   ].join('');
 
@@ -50,8 +50,12 @@ export function buildGrogu() {
       PALETTE.robe,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    path('M 100 117 C 83 117 72 128 68 144 C 79 133 90 129 101 129 Z', PALETTE.robeLight),
-    path('M 136 144 C 140 165 138 186 130 198 C 137 185 136 164 132 147 Z', PALETTE.robeDark),
+    path('M 100 117 C 83 117 72 128 68 144 C 79 133 90 129 101 129 Z', PALETTE.robeLight, {
+      opacity: 0.35,
+    }),
+    path('M 136 144 C 140 165 138 186 130 198 C 137 185 136 164 132 147 Z', PALETTE.robeDark, {
+      opacity: 0.7,
+    }),
     path('M 64 198 C 84 203 116 203 136 198 L 136 202 L 64 202 Z', PALETTE.robeDeep),
     // Left sleeve and the small resting hand with three green fingertips.
     path(
@@ -59,28 +63,36 @@ export function buildGrogu() {
       PALETTE.robe,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    ellipse(57, 159, 9, 5.5, PALETTE.robeLight, { stroke: PALETTE.ink, strokeWidth: 2.4 }),
+    ellipse(57, 159, 9, 5.5, PALETTE.robeLight, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.4,
+      opacity: 0.65,
+    }),
     ellipse(49, 165, 2.8, 4.2, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.2 }),
     ellipse(54, 169, 2.8, 4.2, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.2 }),
     ellipse(60, 168, 2.8, 4.2, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.2 }),
     ellipse(55, 164, 8, 6.5, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.6 }),
-    ellipse(52, 162, 3, 2.4, PALETTE.greenLight),
+    ellipse(52, 162, 2.6, 2, PALETTE.greenLight, { opacity: 0.45 }),
     // Right sleeve, raised with two clear green fingers.
     path(
       'M 134 132 C 142 135 148 140 150 146 C 148 152 143 155 138 154 C 135 147 133 140 131 135 Z',
       PALETTE.robe,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    ellipse(147, 150, 9, 5.5, PALETTE.robeLight, { stroke: PALETTE.ink, strokeWidth: 2.4 }),
+    ellipse(147, 150, 9, 5.5, PALETTE.robeLight, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.4,
+      opacity: 0.65,
+    }),
     roundedRect(145, 112, 6, 22, 3, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.4 }),
     roundedRect(154, 108, 6, 24, 3, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.4 }),
     ellipse(153, 131, 9, 10, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: 2.8 }),
-    strokePath('M 148 128 C 150 124 153 122 156 123', PALETTE.greenLight, 2),
+    strokePath('M 148 128 C 150 124 153 122 156 123', PALETTE.greenLight, 1.8, { opacity: 0.45 }),
     // Collar: two broad folds that meet in a soft V.
     path(
       'M 78 116 C 84 112 96 111 100 120 C 94 126 86 130 76 130 C 74 124 75 119 78 116 Z',
       PALETTE.robeLight,
-      { stroke: PALETTE.ink, strokeWidth: 2.6 },
+      { stroke: PALETTE.ink, strokeWidth: 2.6, opacity: 0.65 },
     ),
     path(
       'M 122 116 C 116 112 104 111 100 120 C 106 126 114 130 124 130 C 126 124 125 119 122 116 Z',
@@ -101,11 +113,11 @@ export function buildGrogu() {
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
     ellipse(81, 53, 24, 11, PALETTE.greenLight, {
-      opacity: 0.75,
+      opacity: 0.32,
       transform: 'rotate(-24 81 53)',
     }),
     path('M 144 64 C 148 82 142 101 128 112 C 137 101 139 86 136 68 Z', PALETTE.greenDark, {
-      opacity: 0.75,
+      opacity: 0.55,
     }),
     strokePath('M 92 53 C 96 50 99 49 100 49', PALETTE.greenDark, 1.8, { opacity: 0.7 }),
     strokePath('M 100 49 L 100 56', PALETTE.greenDark, 1.8, { opacity: 0.7 }),
@@ -150,13 +162,13 @@ export function buildGrogu() {
 
   const eyeLeft = [
     ellipse(80, 76, 12, 14, PALETTE.ink),
-    ellipse(76, 71, 4.5, 5, PALETTE.spark),
-    ellipse(85, 82, 2, 2, PALETTE.spark, { opacity: 0.8 }),
+    ellipse(76, 72, 3.4, 3.8, PALETTE.spark),
+    ellipse(85, 82, 1.3, 1.3, PALETTE.spark, { opacity: 0.55 }),
   ].join('');
   const eyeRight = [
     ellipse(120, 76, 12, 14, PALETTE.ink),
-    ellipse(116, 71, 4.5, 5, PALETTE.spark),
-    ellipse(125, 82, 2, 2, PALETTE.spark, { opacity: 0.8 }),
+    ellipse(116, 72, 3.4, 3.8, PALETTE.spark),
+    ellipse(125, 82, 1.3, 1.3, PALETTE.spark, { opacity: 0.55 }),
   ].join('');
 
   const face = [
@@ -181,7 +193,7 @@ export function buildGrogu() {
       PALETTE.robe,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 72 200 C 79 198 88 198 93 200', PALETTE.robeLight, 2.2),
+    strokePath('M 72 200 C 79 198 88 198 93 200', PALETTE.robeLight, 2, { opacity: 0.45 }),
   ].join('');
   const rightFoot = [
     path(
@@ -189,7 +201,7 @@ export function buildGrogu() {
       PALETTE.robe,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 128 200 C 121 198 112 198 107 200', PALETTE.robeLight, 2.2),
+    strokePath('M 128 200 C 121 198 112 198 107 200', PALETTE.robeLight, 2, { opacity: 0.45 }),
   ].join('');
 
   const paws = group('paw paw-left', leftFoot) + group('paw paw-right', rightFoot);
@@ -198,13 +210,17 @@ export function buildGrogu() {
     group(
       'curl-body',
       ellipse(110, 196, 43, 13, PALETTE.robe, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
-        path('M 74 192 C 86 187 102 187 115 190 C 106 194 88 195 74 192 Z', PALETTE.robeLight) +
+        path('M 74 192 C 86 187 102 187 115 190 C 106 194 88 195 74 192 Z', PALETTE.robeLight, {
+          opacity: 0.4,
+        }) +
         strokePath('M 96 198 C 104 201 116 201 124 198', PALETTE.robeDeep, 2),
     ),
     group(
       'curl-head',
       ellipse(62, 190, 21, 15, PALETTE.green, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
-        path('M 48 185 C 52 179 60 177 68 179 C 61 183 55 187 48 185 Z', PALETTE.greenLight) +
+        path('M 48 185 C 52 179 60 177 68 179 C 61 183 55 187 48 185 Z', PALETTE.greenLight, {
+          opacity: 0.45,
+        }) +
         strokePath('M 54 192 Q 62 197 70 192', PALETTE.ink, 2.4) +
         path('M 47 183 C 41 182 36 184 35 187 C 39 190 45 191 50 189 Z', PALETTE.pink),
     ),

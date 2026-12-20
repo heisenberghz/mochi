@@ -32,8 +32,8 @@ export function buildCharmander() {
     strokePath(
       'M 76 183 C 57 181 42 168 37 150 C 34 135 37 121 45 110',
       PALETTE.orangeLight,
-      3,
-      { cls: 'tail' },
+      2.4,
+      { cls: 'tail', opacity: 0.6 },
     ),
     strokePath(
       'M 80 177 C 66 174 56 164 52 150',
@@ -76,19 +76,21 @@ export function buildCharmander() {
       PALETTE.orange,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    path('M 104 123 C 89 123 80 134 77 148 C 88 137 99 132 111 132 Z', PALETTE.orangeLight),
+    path('M 104 123 C 89 123 80 134 77 148 C 88 137 99 132 111 132 Z', PALETTE.orangeLight, {
+      opacity: 0.35,
+    }),
     path('M 136 146 C 140 164 136 182 126 191 C 135 181 136 164 132 149 Z', PALETTE.orangeDark),
     // Raised left arm and the finger-up hand, held clear of the cheek.
     strokePath('M 80 132 C 64 132 52 126 47 116', PALETTE.ink, 16),
     strokePath('M 80 132 C 64 132 52 126 47 116', PALETTE.orange, 10),
-    strokePath('M 77 129 C 65 129 56 124 51 118', PALETTE.orangeLight, 2.4, { opacity: 0.8 }),
+    strokePath('M 77 129 C 65 129 56 124 51 118', PALETTE.orangeLight, 2, { opacity: 0.45 }),
     ellipse(44, 111, 9, 9, PALETTE.orange, { stroke: PALETTE.ink, strokeWidth: OUTLINE }),
     path(
       'M 39 111 L 39 91 C 39 87 46 87 46 91 L 46 112 C 46 116 39 116 39 111 Z',
       PALETTE.orange,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 41 95 L 41 107', PALETTE.orangeLight, 2.2),
+    strokePath('M 41 95 L 41 107', PALETTE.orangeLight, 1.8, { opacity: 0.45 }),
     // Hanging right arm with three cream claws.
     strokePath('M 134 135 C 142 146 147 158 148 168', PALETTE.ink, 15),
     strokePath('M 134 135 C 142 146 147 158 148 168', PALETTE.orange, 9),
@@ -100,7 +102,7 @@ export function buildCharmander() {
 
   const belly = [
     ellipse(104, 164, 27, 31, PALETTE.cream),
-    ellipse(96, 153, 14, 16, PALETTE.creamLight, { opacity: 0.8 }),
+    ellipse(98, 154, 11, 12, PALETTE.creamLight, { opacity: 0.35 }),
   ].join('');
 
   const body = [bodyShapes, group('body-shade', ''), group('belly', belly)].join('');
@@ -111,23 +113,23 @@ export function buildCharmander() {
       PALETTE.orange,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    path('M 104 37 C 84 37 68 48 60 66 C 71 55 88 48 104 48 Z', PALETTE.orangeLight, { opacity: 0.8 }),
+    path('M 104 37 C 84 37 68 48 60 66 C 71 55 88 48 104 48 Z', PALETTE.orangeLight, { opacity: 0.32 }),
     path('M 150 80 C 152 96 146 112 132 120 C 140 108 143 94 140 80 Z', PALETTE.orangeDark, {
-      opacity: 0.6,
+      opacity: 0.5,
     }),
-    ellipse(104, 108, 24, 13, PALETTE.orangeLight, { opacity: 0.45 }),
+    ellipse(104, 108, 24, 13, PALETTE.orangeLight, { opacity: 0.22 }),
   ].join('');
 
   const sideEars =
     group(
       'ear ear-left',
-      ellipse(53, 80, 3.5, 8, PALETTE.orangeDark, { opacity: 0.65 }) +
-        group('inner-ear inner-ear-left', ellipse(53, 80, 1.5, 4.5, PALETTE.orangeDeep, { opacity: 0.7 })),
+      ellipse(53, 80, 3.5, 8, PALETTE.orangeDark, { opacity: 0.45 }) +
+        group('inner-ear inner-ear-left', ellipse(53, 80, 1.5, 4.5, PALETTE.orangeDeep, { opacity: 0.5 })),
     ) +
     group(
       'ear ear-right',
-      ellipse(155, 80, 3.5, 8, PALETTE.orangeDark, { opacity: 0.65 }) +
-        group('inner-ear inner-ear-right', ellipse(155, 80, 1.5, 4.5, PALETTE.orangeDeep, { opacity: 0.7 })),
+      ellipse(155, 80, 3.5, 8, PALETTE.orangeDark, { opacity: 0.45 }) +
+        group('inner-ear inner-ear-right', ellipse(155, 80, 1.5, 4.5, PALETTE.orangeDeep, { opacity: 0.5 })),
     );
 
   const head = [group('head-shape', headShape), group('ears', sideEars)].join('');
@@ -136,15 +138,13 @@ export function buildCharmander() {
     ellipse(82, 80, 12, 20, PALETTE.ink, { transform: 'rotate(7 82 80)' }),
     ellipse(82, 88, 9, 12, PALETTE.blue, { transform: 'rotate(7 82 80)' }),
     path('M 74 94 C 79 99 86 99 90 94 C 88 101 78 101 74 94 Z', PALETTE.blueDark),
-    ellipse(78, 72, 4.5, 7, PALETTE.spark),
-    ellipse(88, 90, 2, 2, PALETTE.spark, { opacity: 0.8 }),
+    ellipse(78, 73, 3.6, 5.6, PALETTE.spark),
   ].join('');
   const eyeRight = [
     ellipse(126, 80, 12, 20, PALETTE.ink, { transform: 'rotate(-7 126 80)' }),
     ellipse(126, 88, 9, 12, PALETTE.blue, { transform: 'rotate(-7 126 80)' }),
     path('M 118 94 C 122 99 129 99 134 94 C 130 101 120 101 118 94 Z', PALETTE.blueDark),
-    ellipse(122, 72, 4.5, 7, PALETTE.spark),
-    ellipse(130, 90, 2, 2, PALETTE.spark, { opacity: 0.8 }),
+    ellipse(122, 73, 3.6, 5.6, PALETTE.spark),
   ].join('');
 
   const face = [
@@ -170,7 +170,7 @@ export function buildCharmander() {
       PALETTE.orange,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 70 199 C 78 197 88 197 93 199', PALETTE.orangeLight, 2.2),
+    strokePath('M 70 199 C 78 197 88 197 93 199', PALETTE.orangeLight, 2, { opacity: 0.5 }),
     fang(69, 202, 5, 7, PALETTE.creamLight),
     fang(78, 203, 5, 7, PALETTE.creamLight),
     fang(87, 202, 5, 7, PALETTE.creamLight),
@@ -181,7 +181,7 @@ export function buildCharmander() {
       PALETTE.orange,
       { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    strokePath('M 130 199 C 122 197 112 197 107 199', PALETTE.orangeLight, 2.2),
+    strokePath('M 130 199 C 122 197 112 197 107 199', PALETTE.orangeLight, 2, { opacity: 0.5 }),
     fang(113, 202, 5, 7, PALETTE.creamLight),
     fang(122, 203, 5, 7, PALETTE.creamLight),
     fang(131, 202, 5, 7, PALETTE.creamLight),
@@ -194,12 +194,14 @@ export function buildCharmander() {
       'curl-body',
       ellipse(110, 196, 43, 13, PALETTE.orange, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
         ellipse(104, 197, 25, 7, PALETTE.cream) +
-        strokePath('M 84 191 C 94 188 106 188 116 190', PALETTE.orangeLight, 2.4),
+        strokePath('M 84 191 C 94 188 106 188 116 190', PALETTE.orangeLight, 2, { opacity: 0.45 }),
     ),
     group(
       'curl-head',
       ellipse(62, 190, 21, 15, PALETTE.orange, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
-        path('M 48 185 C 52 179 60 177 68 179 C 61 183 55 187 48 185 Z', PALETTE.orangeLight) +
+        path('M 48 185 C 52 179 60 177 68 179 C 61 183 55 187 48 185 Z', PALETTE.orangeLight, {
+          opacity: 0.5,
+        }) +
         strokePath('M 55 192 Q 62 197 69 192', PALETTE.ink, 2.4),
     ),
     group(
