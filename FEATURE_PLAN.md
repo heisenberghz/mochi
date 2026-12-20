@@ -359,4 +359,12 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   `pet:setLook` saves and broadcasts a switch straight away, and the sprite carries
   `data-look` while the five unbuilt looks safely fall back to Mochi art until stage 3.
   No Den Looks tab yet. Checks: typecheck 0, lint 0, 329/329 tests, build ok, detector 0.
+- **19 December 2026 — Pet looks, stage 3 done (not committed yet).** Darth Vader, Charmander,
+  Grogu, Spider-Man (Pixel) and Spider-Man (Chibi) each have their own generated SVG with full
+  pose and animation hooks, plus a curled sleeping pose. One shared helper checks classes,
+  palette and bounds; every look comes from a small script and the test suite runs the generator
+  in check mode so hand edits fail. The sprite registry now points at all five real files.
+  Visually inspected light and dark contact sheets at 200x220 plus each look's sleep and celebrate
+  states. Still owed: the user's eyes in the real app. Smoke not run yet; stage 4 adds the Den
+  Looks tab and restart check. Checks: typecheck 0, lint 0, 349/349 tests, build ok, detector 0.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

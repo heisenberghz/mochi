@@ -344,6 +344,30 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 
 *Newest first. I add an entry after each piece of work.*
 
+### 2026-12-19 — Pet looks, stage 3: five generated characters
+
+All six looks now have their own full pixel art. Classic Mochi is unchanged; the five new
+characters are generated from small scripts into `assets/pet/` and wired into the sprite
+registry, so switching a look now changes the drawing.
+
+- **Characters:** Darth Vader, Charmander, Grogu, Spider-Man (Pixel) and Spider-Man (Chibi),
+  each drawn on the shared 200 by 220 artboard with its own flat colour palette and full set
+  of pose hooks: idle, blink, walk paws, wave, sleep curl, Zzz, sparkles and the rest.
+- **Generator:** `scripts/build-pixel-looks.mjs` writes the five SVGs from
+  `scripts/looks/*.mjs` using the shared helper in `scripts/lib/pixel-art.mjs`. The helper
+  refuses any output with a missing animation class, an off-palette colour, text, gradients or
+  a shape outside the artboard. The tests run the generator with `--check`, so a hand-edited
+  SVG fails the suite.
+- **Tests:** 349/349 (20 new art-contract checks across the five files, on top of the existing
+  Mochi checks). Typecheck 0, lint 0, build ok, design detector 0 findings.
+- **Visual checks done here:** all six looks rendered at 200x220 on light and dark backgrounds,
+  and each new look's idle, sleep and celebrate states inspected. Charmander's flame was made
+  taller and clearer beside the head, and Spider-Man's side mask panels were tucked inside the
+  head outline so they do not read as ears.
+- **Still owed by the user's eyes:** seeing the five looks in the real pet window and checking
+  each at the four pet sizes and in light/dark/high-contrast setups. The smoke harness was not
+  run in this pass; stage 4 adds the Den Looks tab and the restart persistence check.
+
 ### 2026-12-19 — Pet looks, stage 2: look storage and switching foundation
 
 The app can now remember and switch a free look. Nothing visible has changed yet: there is

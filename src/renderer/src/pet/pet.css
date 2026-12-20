@@ -119,6 +119,13 @@
   animation: mochi-tail 4.2s var(--ease-standard) infinite;
 }
 
+/* Vader's cape spans both sides of the body, so it sways around the centre
+   rather than the usual tail pivot on the right. */
+.pet-sprite[data-look='darth-vader'] .tail,
+.pet-sprite[data-look='darth-vader'] .tail-outline {
+  transform-origin: 100px 128px;
+}
+
 .pet-svg .zzz,
 .pet-svg .sparkles,
 .pet-svg .eye-closed {
