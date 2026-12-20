@@ -5,8 +5,10 @@ import {
   ellipseCells,
   group,
   mirrorX,
+  outlineCells,
   renderPetSvg,
   spanCells,
+  union,
 } from '../lib/pixel-art.mjs';
 
 const PALETTE = {
@@ -27,61 +29,89 @@ export function buildSpiderManPixel() {
 
   d.rect('shadow', 4, 26, 20, 26, PALETTE.ink, { opacity: 0.2 });
 
-  // The web line is the moving tail group. It trails from the raised glove
-  // and sways a little, like a thread caught in the air.
-  const webLine = spanCells([
-    [1, 23, 23],
-    [2, 23, 24],
-    [3, 22, 23],
-    [4, 22, 22],
-    [5, 21, 22],
-    [6, 21, 21],
-    [7, 20, 21],
-    [8, 20, 20],
-    [9, 20, 20],
-    [10, 20, 20],
-    [11, 19, 20],
-    [12, 19, 20],
-    [13, 19, 20],
-    [14, 19, 20],
-  ]);
-  d.cells('tail', webLine, PALETTE.ink, { cls: 'tail tail-outline' });
-  d.cells('tail', [[22, 2], [23, 1], [20, 6], [21, 7]], PALETTE.web, { cls: 'tail' });
+  // A hand-drawn web strand climbs from the raised glove. It is the moving
+  // tail group, so it sways gently. A pale core inside a dark edge keeps the
+  // thread readable on both light and dark backgrounds.
+  for (const [x, y, w, h] of [
+    [169, 68, 6, 18],
+    [171, 62, 6, 8],
+    [174, 38, 6, 26],
+    [169, 32, 8, 8],
+    [169, 26, 6, 10],
+    [172, 20, 6, 8],
+    [172, 8, 6, 14],
+    [166, 10, 8, 6],
+  ]) {
+    d.px('tail', x, y, w, h, PALETTE.ink, { cls: 'tail tail-outline' });
+  }
+  for (const [x, y, w, h] of [
+    [171, 68, 2, 18],
+    [173, 62, 2, 8],
+    [176, 38, 2, 26],
+    [171, 32, 4, 2],
+    [171, 26, 2, 10],
+    [174, 20, 2, 8],
+    [174, 8, 2, 14],
+    [166, 12, 8, 2],
+  ]) {
+    d.px('tail', x, y, w, h, PALETTE.spark, { cls: 'tail' });
+  }
 
-  // Far boots, dimmed behind the body.
-  d.cells('far-left', spanCells([[24, 8, 9], [25, 8, 9]]), PALETTE.blueDark, {
-    opacity: 0.9,
+  // Far boots tucked behind the wide stance.
+  d.cells('far-left', spanCells([[24, 9, 10], [25, 9, 10]]), PALETTE.blueDark, {
+    opacity: 0.85,
   });
-  d.cells('far-right', spanCells([[24, 15, 16], [25, 15, 16]]), PALETTE.blueDark, {
-    opacity: 0.9,
+  d.cells('far-right', spanCells([[24, 14, 15], [25, 14, 15]]), PALETTE.blueDark, {
+    opacity: 0.85,
   });
 
-  // Torso: blue sides, a red chest and waist, with the small black spider.
-  const bodySet = spanCells([
-    [13, 9, 15],
-    [14, 8, 16],
-    [15, 7, 17],
-    [16, 7, 17],
-    [17, 7, 17],
-    [18, 8, 16],
-    [19, 8, 16],
-    [20, 8, 16],
-    [21, 9, 10],
-    [21, 14, 15],
-    [22, 9, 10],
-    [22, 14, 15],
-    [23, 8, 10],
-    [23, 14, 16],
-  ]);
+  // Crouched body: chest, waist and two wide bent legs in blue, with the red
+  // chest panel, black spider and belt laid over the top.
+  const bodySet = union(
+    spanCells([
+      [13, 9, 15],
+      [14, 8, 16],
+      [15, 8, 16],
+      [16, 8, 16],
+      [17, 9, 15],
+      [18, 9, 15],
+      [19, 8, 16],
+    ]),
+    spanCells([
+      [20, 7, 10],
+      [21, 6, 10],
+      [22, 5, 9],
+    ]),
+    spanCells([
+      [20, 14, 17],
+      [21, 14, 18],
+      [22, 15, 19],
+    ]),
+  );
   drawShape(d, 'body', bodySet, PALETTE.blue, { ringFill: PALETTE.ink });
+  for (const [x, y] of bodySet) {
+    if (x >= 16 || (y >= 21 && x >= 16)) d.cell('body', x, y, PALETTE.blueDark);
+  }
   d.cells(
     'body',
     [
-      [10, 14],
+      [8, 14],
+      [8, 15],
+      [6, 21],
+      [7, 20],
+      [8, 20],
+      [5, 22],
+      [15, 21],
+      [16, 20],
+    ],
+    PALETTE.blueLight,
+  );
+  d.cells(
+    'body',
+    [
       [11, 14],
       [12, 14],
       [13, 14],
-      [14, 14],
       [10, 15],
       [11, 15],
       [12, 15],
@@ -102,155 +132,184 @@ export function buildSpiderManPixel() {
       [12, 18],
       [13, 18],
       [14, 18],
-      [10, 19],
-      [11, 19],
-      [12, 19],
-      [13, 19],
-      [14, 19],
-      [10, 20],
-      [11, 20],
-      [12, 20],
-      [13, 20],
-      [14, 20],
     ],
     PALETTE.red,
   );
   d.cells(
     'body',
     [
-      [15, 15],
-      [15, 16],
-      [15, 17],
-      [15, 18],
-      [15, 19],
-      [15, 20],
-      [9, 15],
-      [9, 16],
-      [9, 17],
-      [9, 18],
-    ],
-    PALETTE.blueDark,
-  );
-  d.cells(
-    'body',
-    [
-      [8, 14],
-      [9, 14],
-      [15, 14],
-      [16, 14],
-      [10, 13],
-      [14, 13],
-    ],
-    PALETTE.blueLight,
-  );
-  d.cells(
-    'body',
-    [
-      [12, 16],
-      [11, 17],
-      [13, 17],
+      [14, 16],
+      [14, 17],
+      [14, 18],
+      [10, 18],
+      [11, 18],
       [12, 18],
+      [13, 18],
     ],
-    PALETTE.ink,
+    PALETTE.redDark,
   );
-  d.rect('belly', 10, 20, 14, 20, PALETTE.redDark);
-  d.cells('belly', [[9, 21], [10, 21], [14, 21], [15, 21]], PALETTE.blue);
+  d.cells('body', [[10, 15], [10, 16], [11, 14]], PALETTE.redLight);
+  // The chest spider, drawn at art-pixel detail so its eight legs stay clear.
+  d.px('body', 97, 122, 6, 14, PALETTE.ink);
+  for (const [x, y, w, h] of [
+    [89, 120, 8, 2],
+    [89, 118, 2, 6],
+    [103, 120, 8, 2],
+    [109, 118, 2, 6],
+    [85, 127, 12, 2],
+    [85, 127, 2, 6],
+    [103, 127, 12, 2],
+    [113, 127, 2, 6],
+    [89, 135, 8, 2],
+    [89, 131, 2, 6],
+    [103, 135, 8, 2],
+    [109, 131, 2, 6],
+  ]) {
+    d.px('body', x, y, w, h, PALETTE.ink);
+  }
+  d.rect('belly', 9, 19, 15, 19, PALETTE.redDark);
+  d.cells('belly', [[12, 19]], PALETTE.red);
 
-  // Left arm reaching out, right arm raised to the web line.
+  // Left arm angled down and out into a large web glove.
   const leftArm = spanCells([
-    [14, 5, 7],
-    [15, 3, 6],
-    [16, 2, 5],
-    [17, 2, 4],
+    [14, 6, 8],
+    [15, 4, 7],
+    [16, 3, 6],
+    [17, 3, 5],
   ]);
   drawShape(d, 'body', leftArm, PALETTE.blue, { ringFill: PALETTE.ink });
-  d.cells('body', [[2, 16], [3, 16], [4, 17], [5, 17]], PALETTE.red);
-  d.cells('body', [[3, 15], [4, 15]], PALETTE.redLight);
+  d.cells('body', [[6, 14], [5, 15], [4, 15], [3, 16]], PALETTE.blueLight);
+  d.cells('body', [[7, 15], [6, 16], [5, 17]], PALETTE.blueDark);
+  const leftGlove = spanCells([
+    [17, 2, 4],
+    [18, 1, 5],
+    [19, 1, 5],
+    [20, 2, 4],
+  ]);
+  drawShape(d, 'body', leftGlove, PALETTE.red, { ringFill: PALETTE.ink });
+  d.cells('body', [[2, 17], [3, 17], [1, 18], [2, 18]], PALETTE.redLight);
+  d.cells('body', [[5, 18], [5, 19], [4, 20], [3, 20]], PALETTE.redDark);
+  d.cells('body', [[3, 19], [2, 19], [4, 18]], PALETTE.web);
+
+  // Right arm curled up to the raised glove that holds the web strand.
   const rightArm = spanCells([
-    [13, 17, 19],
-    [14, 18, 20],
-    [15, 18, 20],
+    [14, 17, 19],
+    [15, 17, 19],
+    [16, 16, 18],
   ]);
   drawShape(d, 'body', rightArm, PALETTE.blue, { ringFill: PALETTE.ink });
-  d.cells('body', [[19, 12], [20, 12], [20, 13], [19, 13]], PALETTE.red);
-  d.cells('body', [[20, 12]], PALETTE.redLight);
+  d.cells('body', [[17, 14], [18, 14], [18, 15]], PALETTE.blueLight);
+  d.cells('body', [[19, 15], [18, 16]], PALETTE.blueDark);
+  const rightGlove = spanCells([
+    [11, 20, 21],
+    [12, 19, 22],
+    [13, 19, 22],
+    [14, 19, 21],
+  ]);
+  drawShape(d, 'body', rightGlove, PALETTE.red, { ringFill: PALETTE.ink });
+  d.cells('body', [[19, 12], [20, 11], [20, 12], [19, 13]], PALETTE.redLight);
+  d.cells('body', [[22, 12], [22, 13], [21, 14]], PALETTE.redDark);
+  d.cells('body', [[21, 12], [20, 13]], PALETTE.web);
 
-  // Head and mask.
+  // Big round web mask, with a clean radial web pattern.
   const headSet = spanCells([
-    [2, 10, 15],
-    [3, 8, 17],
-    [4, 7, 18],
-    [5, 6, 19],
-    [6, 6, 19],
-    [7, 6, 19],
-    [8, 6, 19],
-    [9, 6, 19],
-    [10, 6, 19],
-    [11, 7, 18],
-    [12, 8, 17],
-    [13, 9, 16],
+    [2, 9, 15],
+    [3, 7, 17],
+    [4, 6, 18],
+    [5, 5, 19],
+    [6, 5, 19],
+    [7, 4, 20],
+    [8, 4, 20],
+    [9, 4, 20],
+    [10, 5, 19],
+    [11, 6, 18],
+    [12, 8, 16],
+    [13, 10, 14],
   ]);
   drawShape(d, 'head', headSet, PALETTE.red, { ringFill: PALETTE.ink });
   for (const [x, y] of headSet) {
-    if (x >= 17 || y >= 11) d.cell('head', x, y, PALETTE.redDark);
+    if (x >= 18 || y >= 12) d.cell('head', x, y, PALETTE.redDark);
   }
   d.cells(
     'head',
     [
       [10, 2],
       [9, 3],
-      [8, 4],
-      [7, 5],
-      [7, 6],
-      [6, 7],
-      [6, 8],
+      [8, 3],
+      [7, 4],
+      [6, 5],
+      [5, 6],
+      [5, 7],
+      [4, 8],
+      [4, 9],
     ],
     PALETTE.redLight,
   );
-
-  // Pixel webbing: a centre seam and short strands between the eyes.
-  d.rect('head', 12, 2, 12, 5, PALETTE.web);
   d.cells(
     'head',
     [
+      [12, 2],
+      [12, 3],
+      [12, 4],
+      [12, 5],
+      [12, 6],
+      [12, 7],
       [9, 4],
-      [10, 5],
-      [8, 6],
-      [9, 7],
+      [10, 4],
+      [11, 4],
+      [13, 4],
+      [14, 4],
       [15, 4],
+      [8, 5],
+      [9, 5],
+      [10, 5],
       [14, 5],
-      [16, 6],
-      [15, 7],
-      [7, 9],
-      [8, 10],
-      [17, 9],
-      [16, 10],
-      [6, 11],
-      [18, 11],
+      [15, 5],
+      [16, 5],
+      [12, 8],
+      [12, 9],
+      [9, 11],
+      [10, 10],
+      [14, 10],
+      [15, 11],
+      [8, 12],
+      [9, 12],
+      [15, 12],
+      [16, 12],
+      [7, 11],
+      [8, 11],
+      [16, 11],
+      [17, 11],
+      [7, 12],
+      [17, 12],
+      [4, 8],
+      [5, 8],
+      [19, 8],
+      [20, 8],
+      [4, 9],
+      [20, 9],
     ],
     PALETTE.web,
   );
 
-  // White angular lenses, rimmed in ink.
-  const lensLeft = spanCells([
-    [7, 8, 10],
-    [8, 8, 10],
-    [9, 9, 9],
+  // Narrow angular white lenses, rimmed in ink, with a soft lower shade.
+  const eyeLeft = spanCells([
+    [7, 6, 9],
+    [8, 6, 10],
+    [9, 8, 11],
+    [10, 10, 11],
   ]);
-  const lensRight = mirrorX(lensLeft);
-  d.cells('eye-left', lensLeft, PALETTE.spark);
-  d.cells('eye-right', lensRight, PALETTE.spark);
-  d.cells('eye-left', [[8, 7], [10, 7], [8, 8], [10, 8], [8, 9]], PALETTE.ink);
-  d.cells('eye-right', [[16, 7], [14, 7], [16, 8], [14, 8], [16, 9]], PALETTE.ink);
-  d.px('eye-shine-left', 70, 62, 3, 3, PALETTE.lensShade);
-  d.px('eye-shine-right', 118, 62, 3, 3, PALETTE.lensShade);
+  const eyeRight = mirrorX(eyeLeft);
+  drawShape(d, 'eye-left', eyeLeft, PALETTE.spark, { ringFill: PALETTE.ink });
+  drawShape(d, 'eye-right', eyeRight, PALETTE.spark, { ringFill: PALETTE.ink });
+  d.px('eye-shine-left', 80, 80, 16, 6, PALETTE.lensShade);
+  d.px('eye-shine-right', 104, 80, 16, 6, PALETTE.lensShade);
 
-  // Mask seams and chin.
+  // Chin seam and jaw web.
   d.cells('mouth', [[11, 12], [12, 12], [13, 12]], PALETTE.web);
-  d.cells('whiskers', [[7, 10], [6, 11], [17, 10], [18, 11]], PALETTE.web);
+  d.cells('whiskers', [[7, 10], [6, 10], [18, 10], [19, 10]], PALETTE.web);
 
-  // Small side mask plates ride with the ear-flick hook. They sit inside the
-  // mask silhouette so they read as shading, not as ears.
+  // Side mask plates ride with the ear-flick hook inside the silhouette.
   const earLeft = spanCells([
     [8, 6, 7],
     [9, 6, 7],
@@ -262,24 +321,42 @@ export function buildSpiderManPixel() {
   d.cells('inner-ear-l', [[6, 9]], PALETTE.redLight);
   d.cells('inner-ear-r', [[18, 9]], PALETTE.redLight);
 
-  // Boots.
-  d.cells('paw-near-left', spanCells([[24, 7, 9], [25, 7, 9]]), PALETTE.red);
-  d.cells('paw-near-right', spanCells([[24, 15, 17], [25, 15, 17]]), PALETTE.red);
-  d.cells('paw-near-left', [[7, 24], [8, 24]], PALETTE.redLight);
-  d.cells('paw-near-right', [[16, 24], [17, 24]], PALETTE.redLight);
-  d.cells('paw-near-left', [[9, 25]], PALETTE.ink);
-  d.cells('paw-near-right', [[15, 25]], PALETTE.ink);
+  // Chunky web boots, outlined except at the ground line.
+  const drawBoot = (groupName, cells) => {
+    const ring = outlineCells(cells).filter(([, y]) => y <= 25);
+    d.cells(groupName, ring, PALETTE.ink);
+    d.cells(groupName, cells, PALETTE.red);
+  };
+  const leftBoot = spanCells([
+    [23, 5, 9],
+    [24, 4, 9],
+    [25, 4, 8],
+  ]);
+  const rightBoot = spanCells([
+    [23, 15, 19],
+    [24, 15, 20],
+    [25, 16, 20],
+  ]);
+  drawBoot('paw-near-left', leftBoot);
+  drawBoot('paw-near-right', rightBoot);
+  d.cells('paw-near-left', [[5, 23], [6, 23], [4, 24]], PALETTE.redLight);
+  d.cells('paw-near-right', [[17, 23], [18, 23], [20, 24]], PALETTE.redLight);
+  d.cells('paw-near-left', [[9, 23], [9, 24], [8, 25]], PALETTE.redDark);
+  d.cells('paw-near-right', [[20, 25], [16, 25]], PALETTE.redDark);
+  d.cells('paw-near-left', [[7, 23], [7, 24], [6, 24]], PALETTE.web);
+  d.cells('paw-near-right', [[17, 23], [17, 24], [18, 24]], PALETTE.web);
 
   // Curled sleep: mask tucked left, red/blue body, web thread wound close.
   const curlBody = ellipseCells(12.5, 23, 6.2, 2.5, 5, 19, 20, 25);
   drawShape(d, 'curl-body', curlBody, PALETTE.blue, { ringFill: PALETTE.ink });
   d.cells('curl-body', [[11, 23], [12, 23], [13, 23], [14, 23]], PALETTE.red);
+  d.cells('curl-body', [[12, 23]], PALETTE.ink);
   const curlHead = ellipseCells(6.5, 22, 2.7, 2.4, 4, 10, 19, 24);
   drawShape(d, 'curl-head', curlHead, PALETTE.red, { ringFill: PALETTE.ink });
   d.cells('curl-head', [[5, 21], [6, 21], [7, 21]], PALETTE.redLight);
   d.cells('curl-head', [[6, 22], [7, 22]], PALETTE.spark);
   d.cells('curl-tail', spanCells([[22, 16, 20], [23, 17, 20]]), PALETTE.ink);
-  d.cells('curl-tail', [[22, 19]], PALETTE.web);
+  d.cells('curl-tail', [[22, 19]], PALETTE.spark);
 
   const body = [
     d.g('body').join(''),

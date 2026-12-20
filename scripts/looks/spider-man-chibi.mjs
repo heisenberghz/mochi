@@ -1,13 +1,5 @@
-import {
-  Draw,
-  closedEyePaths,
-  drawShape,
-  ellipseCells,
-  group,
-  mirrorX,
-  renderPetSvg,
-  spanCells,
-} from '../lib/pixel-art.mjs';
+import { circle, closedEyes, ellipse, group, path, roundedRect, strokePath } from '../lib/vector-art.mjs';
+import { renderPetSvg } from '../lib/pixel-art.mjs';
 
 const PALETTE = {
   ink: '#1F171D',
@@ -22,309 +14,237 @@ const PALETTE = {
   lensShade: '#D9D2D8',
 };
 
+const OUTLINE = 3.4;
+
 export function buildSpiderManChibi() {
-  const d = new Draw();
-
-  d.rect('shadow', 4, 26, 20, 26, PALETTE.ink, { opacity: 0.2 });
-
-  // A short web strand behind the raised glove. It is the swaying tail group.
-  const webLine = spanCells([
-    [2, 22, 22],
-    [3, 22, 23],
-    [4, 21, 22],
-    [5, 21, 21],
-    [6, 20, 21],
-    [7, 20, 20],
-    [8, 20, 20],
-    [9, 19, 20],
-    [10, 19, 19],
-    [11, 19, 19],
-    [12, 19, 19],
-  ]);
-  d.cells('tail', webLine, PALETTE.ink, { cls: 'tail tail-outline' });
-  d.cells('tail', [[21, 3], [20, 6], [22, 2]], PALETTE.web, { cls: 'tail' });
-
-  // Far boots.
-  d.cells('far-left', spanCells([[24, 9, 10], [25, 9, 10]]), PALETTE.blueDark, {
-    opacity: 0.9,
-  });
-  d.cells('far-right', spanCells([[24, 14, 15], [25, 14, 15]]), PALETTE.blueDark, {
-    opacity: 0.9,
-  });
-
-  // Small body with a wide, bent-legged stance.
-  const bodySet = spanCells([
-    [13, 9, 15],
-    [14, 8, 16],
-    [15, 8, 16],
-    [16, 8, 16],
-    [17, 9, 15],
-    [18, 9, 15],
-    [19, 9, 15],
-    [20, 7, 10],
-    [20, 14, 17],
-    [21, 6, 10],
-    [21, 14, 18],
-    [22, 6, 10],
-    [22, 14, 18],
-    [23, 7, 10],
-    [23, 14, 17],
-  ]);
-  drawShape(d, 'body', bodySet, PALETTE.blue, { ringFill: PALETTE.ink });
-  d.cells(
-    'body',
-    [
-      [10, 14],
-      [11, 14],
-      [12, 14],
-      [13, 14],
-      [14, 14],
-      [10, 15],
-      [11, 15],
-      [12, 15],
-      [13, 15],
-      [14, 15],
-      [10, 16],
-      [11, 16],
-      [12, 16],
-      [13, 16],
-      [14, 16],
-      [10, 17],
-      [11, 17],
-      [12, 17],
-      [13, 17],
-      [14, 17],
-      [10, 18],
-      [11, 18],
-      [12, 18],
-      [13, 18],
-      [14, 18],
-      [10, 19],
-      [11, 19],
-      [12, 19],
-      [13, 19],
-      [14, 19],
-    ],
-    PALETTE.red,
-  );
-  d.cells(
-    'body',
-    [
-      [12, 15],
-      [11, 16],
-      [13, 16],
-      [12, 17],
-    ],
-    PALETTE.ink,
-  );
-  d.cells(
-    'body',
-    [
-      [9, 21],
-      [8, 22],
-      [16, 21],
-      [17, 22],
-    ],
-    PALETTE.blueLight,
-  );
-  d.rect('belly', 10, 19, 14, 19, PALETTE.redDark);
-
-  // Arms flung out to either side, gloves red.
-  const leftArm = spanCells([
-    [14, 5, 7],
-    [15, 3, 6],
-    [16, 2, 5],
-  ]);
-  drawShape(d, 'body', leftArm, PALETTE.blue, { ringFill: PALETTE.ink });
-  d.cells('body', [[2, 15], [3, 16], [4, 16]], PALETTE.red);
-  d.cells('body', [[3, 15]], PALETTE.redLight);
-  const rightArm = spanCells([
-    [13, 17, 19],
-    [14, 18, 20],
-    [15, 18, 20],
-  ]);
-  drawShape(d, 'body', rightArm, PALETTE.blue, { ringFill: PALETTE.ink });
-  d.cells('body', [[20, 13], [21, 13], [20, 14]], PALETTE.red);
-  d.cells('body', [[21, 13]], PALETTE.redLight);
-
-  // The oversized head.
-  const headSet = spanCells([
-    [1, 9, 15],
-    [2, 7, 17],
-    [3, 6, 18],
-    [4, 5, 19],
-    [5, 4, 20],
-    [6, 4, 20],
-    [7, 4, 20],
-    [8, 4, 20],
-    [9, 4, 20],
-    [10, 5, 19],
-    [11, 5, 19],
-    [12, 6, 18],
-    [13, 7, 17],
-    [14, 9, 15],
-  ]);
-  drawShape(d, 'head', headSet, PALETTE.red, { ringFill: PALETTE.ink });
-  for (const [x, y] of headSet) {
-    if (x >= 18 || y >= 12) d.cell('head', x, y, PALETTE.redDark);
-  }
-  d.cells(
-    'head',
-    [
-      [9, 1],
-      [8, 2],
-      [7, 2],
-      [6, 3],
-      [5, 4],
-      [5, 5],
-      [4, 6],
-      [4, 7],
-    ],
-    PALETTE.redLight,
-  );
-
-  // A bigger web pattern across the round mask.
-  d.rect('head', 12, 1, 12, 5, PALETTE.web);
-  d.cells(
-    'head',
-    [
-      [9, 2],
-      [15, 2],
-      [8, 3],
-      [10, 3],
-      [10, 4],
-      [6, 6],
-      [8, 5],
-      [16, 3],
-      [14, 3],
-      [14, 4],
-      [18, 6],
-      [16, 5],
-      [5, 8],
-      [6, 10],
-      [7, 12],
-      [19, 8],
-      [18, 10],
-      [17, 12],
-      [5, 11],
-      [19, 11],
-      [12, 13],
-    ],
-    PALETTE.web,
-  );
-
-  // Huge white eyes with thick black rims.
-  const eyeLeft = spanCells([
-    [6, 8, 10],
-    [7, 7, 10],
-    [8, 7, 10],
-    [9, 8, 10],
-    [10, 9, 10],
-  ]);
-  const eyeRight = mirrorX(eyeLeft);
-  d.cells('eye-left', eyeLeft, PALETTE.spark);
-  d.cells('eye-right', eyeRight, PALETTE.spark);
-  d.cells(
-    'eye-left',
-    [
-      [8, 6],
-      [9, 6],
-      [10, 6],
-      [7, 7],
-      [7, 8],
-      [7, 9],
-      [8, 9],
-      [8, 10],
-      [8, 11],
-      [9, 11],
-      [10, 11],
-    ],
-    PALETTE.ink,
-  );
-  d.cells(
-    'eye-right',
-    [
-      [16, 6],
-      [15, 6],
-      [14, 6],
-      [17, 7],
-      [17, 8],
-      [17, 9],
-      [16, 9],
-      [16, 10],
-      [16, 11],
-      [15, 11],
-      [14, 11],
-    ],
-    PALETTE.ink,
-  );
-  d.px('eye-shine-left', 64, 58, 5, 5, PALETTE.lensShade);
-  d.px('eye-shine-right', 118, 58, 5, 5, PALETTE.lensShade);
-
-  // Chin seam and cheek webs.
-  d.cells('mouth', [[11, 12], [12, 12], [13, 12]], PALETTE.web);
-  d.cells('whiskers', [[5, 9], [6, 10], [19, 9], [18, 10]], PALETTE.web);
-
-  // Side mask plates sit inside the mask silhouette so they read as shading,
-  // not as ears.
-  const earLeft = spanCells([
-    [7, 4, 5],
-    [8, 4, 5],
-    [9, 4, 5],
-    [10, 5, 5],
-  ]);
-  const earRight = mirrorX(earLeft);
-  d.cells('ear-l', earLeft, PALETTE.redDark);
-  d.cells('ear-r', earRight, PALETTE.redDark);
-  d.cells('inner-ear-l', [[4, 8], [4, 9]], PALETTE.redLight);
-  d.cells('inner-ear-r', [[20, 8], [20, 9]], PALETTE.redLight);
-
-  // Red boots.
-  d.cells('paw-near-left', spanCells([[24, 6, 9], [25, 6, 9]]), PALETTE.red);
-  d.cells('paw-near-right', spanCells([[24, 15, 18], [25, 15, 18]]), PALETTE.red);
-  d.cells('paw-near-left', [[6, 24], [7, 24]], PALETTE.redLight);
-  d.cells('paw-near-right', [[17, 24], [18, 24]], PALETTE.redLight);
-  d.cells('paw-near-left', [[9, 25]], PALETTE.ink);
-  d.cells('paw-near-right', [[15, 25]], PALETTE.ink);
-
-  // Curled sleep: oversized mask tucked left, blue body, web wound close.
-  const curlBody = ellipseCells(12.5, 23, 6.2, 2.5, 5, 19, 20, 25);
-  drawShape(d, 'curl-body', curlBody, PALETTE.blue, { ringFill: PALETTE.ink });
-  d.cells('curl-body', [[11, 23], [12, 23], [13, 23], [14, 23]], PALETTE.red);
-  const curlHead = ellipseCells(6.5, 22, 2.8, 2.5, 4, 10, 19, 24);
-  drawShape(d, 'curl-head', curlHead, PALETTE.red, { ringFill: PALETTE.ink });
-  d.cells('curl-head', [[5, 21], [6, 21], [7, 21]], PALETTE.redLight);
-  d.cells('curl-head', [[6, 22], [7, 22]], PALETTE.spark);
-  d.cells('curl-tail', spanCells([[22, 16, 20], [23, 17, 20]]), PALETTE.ink);
-  d.cells('curl-tail', [[22, 19]], PALETTE.web);
-
-  const body = [
-    d.g('body').join(''),
-    group('body-shade', ''),
-    group('belly', d.g('belly').join('')),
+  // A short web strand leaves the reaching glove behind the figure. It is the
+  // moving tail group, so it drifts like a thread caught in the air.
+  const webThread = 'M 170 142 C 184 132 190 118 186 104 C 184 97 189 94 193 99';
+  const tail = [
+    strokePath(webThread, PALETTE.ink, 5, { cls: 'tail-outline' }),
+    strokePath(webThread, PALETTE.spark, 2, { cls: 'tail' }),
   ].join('');
-  const head = [
-    group(
-      'ears',
-      group('ear ear-left', d.g('ear-l').join('') + group('inner-ear inner-ear-left', d.g('inner-ear-l').join(''))) +
-        group('ear ear-right', d.g('ear-r').join('') + group('inner-ear inner-ear-right', d.g('inner-ear-r').join(''))),
+
+  const farLeft = ellipse(58, 202, 17, 7, PALETTE.blueDark, {
+    stroke: PALETTE.ink,
+    strokeWidth: 2.6,
+    opacity: 0.9,
+  });
+  const farRight = ellipse(142, 202, 17, 7, PALETTE.blueDark, {
+    stroke: PALETTE.ink,
+    strokeWidth: 2.6,
+    opacity: 0.9,
+  });
+
+  const bodyShapes = [
+    // Blue torso and crouched legs.
+    path(
+      'M 94 122 C 80 130 76 148 82 164 L 130 164 C 136 148 132 130 118 122 Z',
+      PALETTE.blue,
+      { stroke: PALETTE.ink, strokeWidth: OUTLINE },
     ),
-    group('head-shape', d.g('head').join('')),
+    path('M 89 128 C 83 136 82 148 85 158 C 90 148 92 137 96 130 Z', PALETTE.blueLight),
+    path('M 126 132 C 131 143 131 155 126 163 C 130 152 129 141 123 132 Z', PALETTE.blueDark),
+    // Left leg, bent out toward the lower left.
+    path(
+      'M 86 158 C 74 164 62 172 56 182 C 54 188 58 194 66 196 C 78 188 90 178 100 168 Z',
+      PALETTE.blue,
+      { stroke: PALETTE.ink, strokeWidth: OUTLINE },
+    ),
+    strokePath('M 84 164 C 74 170 66 177 61 185', PALETTE.blueLight, 2.6, { opacity: 0.8 }),
+    // Right leg, bent wide toward the lower right.
+    path(
+      'M 112 160 C 126 164 140 172 150 182 C 154 188 150 195 142 197 C 130 190 118 180 108 170 Z',
+      PALETTE.blue,
+      { stroke: PALETTE.ink, strokeWidth: OUTLINE },
+    ),
+    strokePath('M 120 168 C 130 173 140 180 146 187', PALETTE.blueLight, 2.6, { opacity: 0.75 }),
+    // Left arm reaching left.
+    strokePath('M 85 137 C 74 140 64 142 54 144', PALETTE.ink, 17),
+    strokePath('M 85 137 C 74 140 64 142 54 144', PALETTE.blue, 11),
+    strokePath('M 83 133 C 73 136 64 138 57 140', PALETTE.blueLight, 2.4, { opacity: 0.8 }),
+    // Right arm reaching right.
+    strokePath('M 127 138 C 138 142 148 146 158 148', PALETTE.ink, 17),
+    strokePath('M 127 138 C 138 142 148 146 158 148', PALETTE.blue, 11),
+    strokePath('M 129 134 C 139 138 148 142 156 144', PALETTE.blueLight, 2.4, { opacity: 0.8 }),
+    // Left web glove and fingers.
+    ellipse(36, 146, 19, 11, PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: OUTLINE,
+      transform: 'rotate(-8 36 146)',
+    }),
+    path('M 24 139 C 11 136 5 140 4 145 C 4 149 10 151 20 149 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    path('M 23 145 C 12 146 6 150 7 155 C 9 158 16 157 25 153 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    path('M 28 152 C 20 158 18 164 22 167 C 26 168 32 163 36 156 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    strokePath('M 25 141 C 31 136 41 135 48 139', PALETTE.redLight, 2.4),
+    strokePath('M 32 137 C 36 146 34 153 28 158', PALETTE.web, 1.8),
+    strokePath('M 43 136 C 45 144 42 151 36 156', PALETTE.web, 1.8),
+    // Right web glove and splayed fingers.
+    ellipse(164, 150, 20, 16, PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: OUTLINE,
+      transform: 'rotate(12 164 150)',
+    }),
+    path('M 174 138 C 184 130 192 130 195 134 C 196 138 189 143 180 147 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    path('M 180 147 C 191 145 198 148 198 153 C 197 157 189 158 180 156 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    path('M 178 157 C 187 160 192 166 189 170 C 186 173 178 169 173 162 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    path('M 160 163 C 163 172 168 177 172 175 C 175 172 173 165 169 159 Z', PALETTE.red, {
+      stroke: PALETTE.ink,
+      strokeWidth: 2.8,
+    }),
+    strokePath('M 154 141 C 160 136 169 135 175 139', PALETTE.redLight, 2.4),
+    strokePath('M 160 140 C 163 149 162 158 157 165', PALETTE.web, 1.8),
+    strokePath('M 171 140 C 175 148 176 156 173 162', PALETTE.web, 1.8),
   ].join('');
+
+  const belly = [
+    path(
+      'M 96 128 C 104 124 114 124 122 130 C 126 142 125 154 120 162 L 94 162 C 88 152 88 138 96 128 Z',
+      PALETTE.red,
+      { stroke: PALETTE.ink, strokeWidth: 2.6 },
+    ),
+    strokePath('M 105 128 C 106 140 106 151 105 161', PALETTE.web, 2),
+    strokePath('M 93 140 C 102 137 114 138 123 142', PALETTE.web, 2),
+    strokePath('M 93 151 C 102 149 114 150 122 153', PALETTE.web, 1.8),
+    // Tiny black spider emblem.
+    ellipse(108, 146, 2.6, 4.2, PALETTE.ink),
+    strokePath('M 105 143 L 101 140 M 111 143 L 115 140 M 104 146 L 99 146 M 112 146 L 117 146 M 105 149 L 101 153 M 111 149 L 115 153', PALETTE.ink, 1.5),
+    strokePath('M 99 154 C 104 157 112 157 118 154', PALETTE.redDark, 2),
+  ].join('');
+
+  const body = [bodyShapes, group('body-shade', ''), group('belly', belly)].join('');
+
+  const headShape = [
+    ellipse(96, 78, 56, 53, PALETTE.red, { stroke: PALETTE.ink, strokeWidth: 4.4 }),
+    path('M 96 31 C 68 31 48 48 43 74 C 54 55 75 43 98 43 Z', PALETTE.redLight, { opacity: 0.85 }),
+    path('M 148 70 C 154 92 144 116 122 126 C 136 114 142 94 140 72 Z', PALETTE.redDark, {
+      opacity: 0.85,
+    }),
+    // Web pattern, drawn inside the mask.
+    strokePath('M 94 30 C 95 50 94 72 92 96 C 91 110 90 120 91 127', PALETTE.web, 2.6),
+    strokePath('M 58 36 C 72 49 84 61 94 72', PALETTE.web, 2.2),
+    strokePath('M 137 38 C 124 51 112 61 99 72', PALETTE.web, 2.2),
+    strokePath('M 43 84 C 58 80 76 79 94 84', PALETTE.web, 2.2),
+    strokePath('M 149 86 C 134 81 116 80 99 84', PALETTE.web, 2.2),
+    strokePath('M 70 119 C 78 108 86 100 93 94', PALETTE.web, 2.2),
+    strokePath('M 130 121 C 118 108 108 99 98 94', PALETTE.web, 2.2),
+    // Curved web rings.
+    strokePath('M 70 49 C 82 43 96 43 108 48 C 120 54 128 63 132 74', PALETTE.web, 2.2),
+    strokePath('M 53 96 C 63 91 76 89 90 91', PALETTE.web, 2),
+    strokePath('M 108 91 C 122 89 137 92 146 98', PALETTE.web, 2),
+    strokePath('M 74 69 C 81 66 89 66 95 70', PALETTE.web, 1.8),
+    strokePath('M 105 71 C 112 66 121 66 128 70', PALETTE.web, 1.8),
+  ].join('');
+
+  const sidePlates =
+    group(
+      'ear ear-left',
+      path('M 45 76 C 49 88 56 98 66 106 C 56 104 47 98 41 90 C 41 84 42 80 45 76 Z', PALETTE.redDark) +
+        group('inner-ear inner-ear-left', path('M 46 82 C 49 90 54 96 60 101 C 54 99 48 94 45 88 Z', PALETTE.redLight, { opacity: 0.6 })),
+    ) +
+    group(
+      'ear ear-right',
+      path('M 147 76 C 143 88 136 98 126 106 C 136 104 145 98 151 90 C 151 84 150 80 147 76 Z', PALETTE.redDark) +
+        group('inner-ear inner-ear-right', path('M 146 82 C 143 90 138 96 132 101 C 138 99 144 94 147 88 Z', PALETTE.redLight, { opacity: 0.6 })),
+    );
+
+  const head = [group('head-shape', headShape), group('ears', sidePlates)].join('');
+
+  const eyeLeft = [
+    path(
+      'M 46 67 C 56 62 74 68 83 82 C 87 90 86 100 82 107 C 68 103 54 90 46 77 C 44 73 44 69 46 67 Z',
+      PALETTE.spark,
+      { stroke: PALETTE.ink, strokeWidth: 5.4 },
+    ),
+    path('M 56 90 C 64 97 73 102 82 104 C 78 107 68 104 59 96 Z', PALETTE.lensShade),
+  ].join('');
+  const eyeRight = [
+    path(
+      'M 105 78 C 113 61 133 51 149 55 C 157 59 159 72 155 86 C 149 104 132 118 113 116 C 102 111 99 95 105 78 Z',
+      PALETTE.spark,
+      { stroke: PALETTE.ink, strokeWidth: 5.4 },
+    ),
+    path('M 113 108 C 127 108 142 99 152 86 C 151 102 133 117 114 116 Z', PALETTE.lensShade),
+  ].join('');
+
   const face = [
-    group('eye-open eye-left', d.g('eye-left').join('') + group('eye-bright', d.g('eye-shine-left').join(''))),
-    group('eye-open eye-right', d.g('eye-right').join('') + group('eye-bright', d.g('eye-shine-right').join(''))),
-    closedEyePaths(PALETTE.ink, [64, 72, 88], [112, 72, 136]),
-    group('mouth', d.g('mouth').join('')),
-    group('whiskers', d.g('whiskers').join('')),
+    group('eye-open eye-left', eyeLeft),
+    group('eye-open eye-right', eyeRight),
+    closedEyes(PALETTE.ink, 'M 56 82 Q 71 92 84 84', 'M 111 86 Q 128 98 146 86', 3.6),
+    group(
+      'mouth',
+      strokePath('M 92 121 C 94 125 94 128 92 130', PALETTE.web, 2.4),
+    ),
+    group(
+      'whiskers',
+      strokePath('M 50 96 C 56 100 62 103 68 105', PALETTE.web, 1.8) +
+        strokePath('M 146 98 C 139 102 133 106 127 108', PALETTE.web, 1.8),
+    ),
   ].join('');
-  const paws =
-    group('paw paw-left', d.g('paw-near-left').join('')) +
-    group('paw paw-right', d.g('paw-near-right').join(''));
+
+  const leftBoot = [
+    path(
+      'M 40 192 C 48 188 62 188 72 194 C 74 201 70 207 62 208 L 34 208 C 32 202 34 196 40 192 Z',
+      PALETTE.red,
+      { stroke: PALETTE.ink, strokeWidth: OUTLINE },
+    ),
+    strokePath('M 42 194 C 50 191 61 191 69 195', PALETTE.redLight, 2.4),
+    strokePath('M 46 193 C 48 199 47 204 44 208', PALETTE.web, 2),
+    strokePath('M 57 193 C 59 199 58 204 55 208', PALETTE.web, 2),
+    strokePath('M 38 199 C 48 197 58 197 69 199', PALETTE.web, 1.8),
+  ].join('');
+  const rightBoot = [
+    path(
+      'M 138 193 C 150 190 164 192 172 198 C 176 203 172 207 164 208 L 136 208 C 133 202 134 197 138 193 Z',
+      PALETTE.red,
+      { stroke: PALETTE.ink, strokeWidth: OUTLINE },
+    ),
+    strokePath('M 141 195 C 151 193 162 195 169 199', PALETTE.redLight, 2.4),
+    strokePath('M 146 195 C 145 200 146 205 149 208', PALETTE.web, 2),
+    strokePath('M 158 196 C 157 201 158 205 160 208', PALETTE.web, 2),
+    strokePath('M 140 201 C 150 199 160 201 170 204', PALETTE.web, 1.8),
+  ].join('');
+
+  const paws = group('paw paw-left', leftBoot) + group('paw paw-right', rightBoot);
+
   const sleepCurl = [
-    group('curl-body', d.g('curl-body').join('')),
-    group('curl-head', d.g('curl-head').join('')),
-    group('curl-tail', d.g('curl-tail').join('')),
+    group(
+      'curl-body',
+      ellipse(108, 196, 42, 13, PALETTE.blue, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
+        path('M 80 192 C 92 188 107 188 120 191 C 110 195 92 196 80 192 Z', PALETTE.blueLight) +
+        strokePath('M 98 198 C 106 201 116 201 124 198', PALETTE.red, 2.4) +
+        circle(110, 193, 2.6, PALETTE.red),
+    ),
+    group(
+      'curl-head',
+      ellipse(62, 190, 21, 15, PALETTE.red, { stroke: PALETTE.ink, strokeWidth: OUTLINE }) +
+        path('M 48 185 C 52 179 60 177 68 179 C 61 183 55 187 48 185 Z', PALETTE.redLight) +
+        strokePath('M 54 192 Q 62 197 70 192', PALETTE.ink, 2.4) +
+        path('M 70 179 C 76 181 79 186 78 191 C 73 189 70 185 70 179 Z', PALETTE.spark),
+    ),
+    group(
+      'curl-tail',
+      strokePath('M 136 196 C 150 195 162 189 168 180 C 171 176 176 177 177 181', PALETTE.ink, 5) +
+        strokePath('M 136 196 C 150 195 162 189 168 180 C 171 176 176 177 177 181', PALETTE.spark, 2),
+    ),
   ].join('');
 
   return {
@@ -333,10 +253,10 @@ export function buildSpiderManChibi() {
       name: 'Spider-Man (Chibi)',
       fileName: 'spider-man-chibi.svg',
       palette: PALETTE,
-      contactShadow: d.g('shadow').join(''),
-      tail: d.g('tail').join(''),
-      farLeft: d.g('far-left').join(''),
-      farRight: d.g('far-right').join(''),
+      contactShadow: roundedRect(46, 208, 108, 6, 3, PALETTE.ink, { opacity: 0.2 }),
+      tail,
+      farLeft,
+      farRight,
       body,
       head,
       face,

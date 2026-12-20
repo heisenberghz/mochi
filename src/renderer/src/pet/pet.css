@@ -126,6 +126,19 @@
   transform-origin: 100px 128px;
 }
 
+/* Charmander's flame is on the left, so it sways from the base of the tail
+   rather than from the usual right-hand curl. */
+.pet-sprite[data-look='charmander'] .tail,
+.pet-sprite[data-look='charmander'] .tail-outline {
+  transform-origin: 76px 188px;
+}
+
+/* Grogu's robe hem hangs at the lower right; it sways from the hem itself. */
+.pet-sprite[data-look='grogu'] .tail,
+.pet-sprite[data-look='grogu'] .tail-outline {
+  transform-origin: 140px 194px;
+}
+
 .pet-svg .zzz,
 .pet-svg .sparkles,
 .pet-svg .eye-closed {
