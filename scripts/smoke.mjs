@@ -275,11 +275,34 @@ async function main() {
   const win = result.windowChecks ?? {};
   check(!win.error, 'The window checks threw.', win.error);
 
-  // The pet must never sit over the taskbar.
+  // The pet can be placed anywhere on the whole display, including over the
+  // taskbar and against the top and side edges, with a strip left visible.
+  const placement = win.placement ?? {};
+  const display = placement.display ?? {};
+  const margin = placement.margin ?? 48;
+  const near = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 1;
   check(
-    win.taskbar?.y <= win.taskbar?.maxY,
-    'The pet can be parked over the taskbar.',
-    win.taskbar,
+    near(placement.bottomRight?.left, (display.x ?? 0) + (display.width ?? 0) - margin) &&
+      near(placement.bottomRight?.top, (display.y ?? 0) + (display.height ?? 0) - margin),
+    'The pet cannot be placed against the bottom-right edge.',
+    placement,
+  );
+  check(
+    (placement.bottomRight?.bottom ?? 0) > (placement.workAreaBottom ?? 0),
+    'The pet cannot sit over the taskbar.',
+    placement,
+  );
+  check(
+    near(placement.topLeft?.right, (display.x ?? 0) + margin) &&
+      near(placement.topLeft?.bottom, (display.y ?? 0) + margin),
+    'The pet cannot be placed against the top-left edge.',
+    placement,
+  );
+  check(
+    placement.inside?.requested?.x === placement.inside?.got?.x &&
+      placement.inside?.requested?.y === placement.inside?.got?.y,
+    'The pet did not stay exactly where it was placed.',
+    placement,
   );
 
   // The pet must keep living while it is hidden.
@@ -305,22 +328,17 @@ async function main() {
     { speed: walkSpeed, ...win.walk },
   );
 
-  // Dropping near a corner must glide, not teleport.
-  const snap = win.snap ?? {};
+  // Dropping near a corner must leave the pet exactly where she was dropped.
+  const drop = win.drop ?? {};
   check(
-    snap.mid?.x !== snap.target?.x || snap.mid?.y !== snap.target?.y,
-    'The pet teleported into the corner instead of gliding.',
-    snap,
+    drop.mid?.x === drop.start?.x && drop.mid?.y === drop.start?.y,
+    'The pet moved right after being dropped.',
+    drop,
   );
   check(
-    snap.mid?.x > snap.target?.x && snap.mid?.x < snap.start?.x,
-    'The pet did not glide towards the corner.',
-    snap,
-  );
-  check(
-    snap.end?.x === snap.target?.x && snap.end?.y === snap.target?.y,
-    'The pet did not end up in the corner.',
-    snap,
+    drop.end?.x === drop.start?.x && drop.end?.y === drop.start?.y,
+    'The pet snapped away from where it was dropped.',
+    drop,
   );
 
   // The Den must not be able to claim the welcome message.

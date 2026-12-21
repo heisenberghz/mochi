@@ -107,6 +107,72 @@ export function hitRegionFor(behavior: Behavior): HitRegion {
   };
 }
 
+/** A rectangle in screen or window DIPs. */
+export interface PlacementRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * How much of the pet's visible art must stay on screen, in DIPs, so she can
+ * always be grabbed again.
+ */
+export const MIN_VISIBLE_PET_DIP = 48;
+
+/** The pet's visible art box inside its window, in DIPs, at `scale`. */
+export function spriteBoxFor(scale: PetScale): PlacementRect {
+  return {
+    x: SPRITE_OFFSET.x * scale,
+    y: SPRITE_OFFSET.y * scale,
+    width: SPRITE_STAGE.width * scale,
+    height: SPRITE_STAGE.height * scale,
+  };
+}
+
+/** Where the pet's visible center sits inside its window, in DIPs, at `scale`. */
+export function spriteCenterFor(scale: PetScale): { x: number; y: number } {
+  const box = spriteBoxFor(scale);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Clamp a pet window's top-left corner to a display, in DIPs.
+ *
+ * The whole display is fair game — the taskbar, the top edge and the sides —
+ * but at least `margin` DIPs of the visible art stay inside the display on
+ * each axis so she can always be grabbed again. The window's transparent
+ * margins and bubble space may hang off the screen.
+ */
+export function clampPetPlacement(
+  x: number,
+  y: number,
+  scale: PetScale,
+  display: PlacementRect,
+  margin: number = MIN_VISIBLE_PET_DIP,
+): { x: number; y: number } {
+  const sprite = spriteBoxFor(scale);
+  const minX = display.x + margin - (sprite.x + sprite.width);
+  const maxX = display.x + display.width - margin - sprite.x;
+  const minY = display.y + margin - (sprite.y + sprite.height);
+  const maxY = display.y + display.height - margin - sprite.y;
+
+  return {
+    x: clampAxis(x, minX, maxX),
+    y: clampAxis(y, minY, maxY),
+  };
+}
+
+function clampAxis(value: number, min: number, max: number): number {
+  if (max < min) return Math.round((min + max) / 2);
+  // Round the bounds inward so rounding never eats into the visible strip.
+  const lower = Math.ceil(min);
+  const upper = Math.floor(max);
+  if (lower > upper) return Math.round((min + max) / 2);
+  return Math.min(upper, Math.max(lower, Math.round(value)));
+}
+
 /**
  * Is a point inside the pet?
  *

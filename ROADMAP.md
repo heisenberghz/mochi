@@ -344,6 +344,38 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 
 *Newest first. I add an entry after each piece of work.*
 
+### 2026-12-21 — Free whole-screen pet placement
+
+The pet can be dragged and dropped anywhere on the whole display. This supersedes the
+earlier taskbar lock and corner snap in the old Commit 2 checklist: the user asked to be
+able to put the pet anywhere on screen, including over the taskbar and against the top and
+side edges.
+
+- **Placement rule:** a pure `clampPetPlacement` helper in `src/shared/geometry.ts` uses
+  the full display bounds (not the work area) and the visible sprite box at the current
+  scale. It keeps at least 48 DIPs of the visible art inside the display on each axis so
+  the pet can always be grabbed again, while the transparent margins and bubble space may
+  hang off screen. A placement inside the display is kept exactly, with no snapping.
+- **Dragging and dropping:** the drag loop follows the pointer and selects the display
+  nearest the cursor, so the pet crosses monitor seams smoothly. Releasing the mouse keeps
+  the exact drop position; the corner snap, glide and their constants were removed. Saved
+  placement clamping picks the display that moves the pet the least, so a straddling
+  placement survives a restart.
+- **Walking and copy:** a pet near an edge or over the taskbar still walks from where it
+  was left, clamped by the same whole-display rule. The Settings switch now says,
+  "Short walks now and then, from wherever you leave them."
+- **Grabbing again after a drop:** all click-through changes now go through
+  `setPetInteractive`, which keeps the cursor watcher's remembered state in step with the
+  window. Dropping also re-runs the cursor check immediately instead of leaving the window
+  click-through until the next poll, so the cursor being still on the pet after a drop can
+  no longer lock the next drag out.
+- **Tests and smoke:** new geometry tests cover interior placement, the bottom edge over
+  the taskbar, top and side edges, the 48 DIP visible strip at every pet scale, and displays
+  with a negative origin. The smoke run checks edge placement, taskbar overlap, exact
+  interior placement, and that dropping near a corner moves nothing.
+- **Checks:** typecheck 0, lint 0, 358/358 tests, build ok, design detector 0 findings,
+  smoke all phases green.
+
 ### 2026-12-20 — Pet looks, stage 4: the Den Looks tab
 
 The six free looks can now be switched from the Den. There is no shop, price, currency,

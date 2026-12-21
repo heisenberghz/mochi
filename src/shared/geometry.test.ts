@@ -3,12 +3,16 @@ import { PET_SCALES, PET_WINDOW } from './constants';
 import {
   HIT_REGION_SVG,
   MAX_SPRITE_DRIFT_DIP,
+  MIN_VISIBLE_PET_DIP,
   SPRITE_OFFSET,
   SPRITE_STAGE,
   SPRITE_VIEWBOX,
+  clampPetPlacement,
   hitRegionFor,
   isInsideHitRegion,
   petWindowSize,
+  spriteBoxFor,
+  spriteCenterFor,
   spriteOffsetDrift,
 } from './geometry';
 
@@ -126,6 +130,76 @@ describe('the pet window at a scale', () => {
       expect(Number.isInteger(size.width)).toBe(true);
       expect(Number.isInteger(size.height)).toBe(true);
     }
+  });
+});
+
+describe('placing the pet anywhere on a display', () => {
+  const DISPLAY = { x: 0, y: 0, width: 1920, height: 1080 };
+
+  it('scales the visible art box and its center with the pet scale', () => {
+    expect(spriteBoxFor(1)).toEqual({ x: 60, y: 134, width: 200, height: 220 });
+    expect(spriteBoxFor(1.5)).toEqual({ x: 90, y: 201, width: 300, height: 330 });
+    expect(spriteCenterFor(1)).toEqual({ x: 160, y: 244 });
+  });
+
+  it('leaves a spot inside the display exactly where it was put', () => {
+    expect(clampPetPlacement(640, 320, 1, DISPLAY)).toEqual({ x: 640, y: 320 });
+  });
+
+  it('lets the pet stand on the bottom edge over the taskbar', () => {
+    const bottomEdge = DISPLAY.height - SPRITE_OFFSET.y - SPRITE_STAGE.height;
+    expect(clampPetPlacement(700, bottomEdge, 1, DISPLAY)).toEqual({
+      x: 700,
+      y: bottomEdge,
+    });
+  });
+
+  it('lets the visible art touch the top and both side edges', () => {
+    expect(clampPetPlacement(700, -SPRITE_OFFSET.y, 1, DISPLAY).y).toBe(-SPRITE_OFFSET.y);
+    expect(clampPetPlacement(-SPRITE_OFFSET.x, 300, 1, DISPLAY).x).toBe(-SPRITE_OFFSET.x);
+    expect(
+      clampPetPlacement(DISPLAY.width - SPRITE_OFFSET.x - SPRITE_STAGE.width, 300, 1, DISPLAY).x,
+    ).toBe(DISPLAY.width - SPRITE_OFFSET.x - SPRITE_STAGE.width);
+  });
+
+  it('keeps a grab-sized strip visible when pushed past every edge', () => {
+    const topLeft = clampPetPlacement(-5000, -5000, 1, DISPLAY);
+    const boxAtTopLeft = spriteBoxFor(1);
+    expect(topLeft.x + boxAtTopLeft.x + boxAtTopLeft.width).toBe(MIN_VISIBLE_PET_DIP);
+    expect(topLeft.y + boxAtTopLeft.y + boxAtTopLeft.height).toBe(MIN_VISIBLE_PET_DIP);
+
+    const bottomRight = clampPetPlacement(5000, 5000, 1, DISPLAY);
+    expect(bottomRight.x + boxAtTopLeft.x).toBe(
+      DISPLAY.width - MIN_VISIBLE_PET_DIP,
+    );
+    expect(bottomRight.y + boxAtTopLeft.y).toBe(
+      DISPLAY.height - MIN_VISIBLE_PET_DIP,
+    );
+  });
+
+  it('keeps that visible strip at every pet scale', () => {
+    for (const scale of PET_SCALES) {
+      const sprite = spriteBoxFor(scale);
+      const placed = clampPetPlacement(5000, -5000, scale, DISPLAY);
+      const left = placed.x + sprite.x;
+      const top = placed.y + sprite.y;
+      const visibleWidth =
+        Math.min(DISPLAY.width, left + sprite.width) - Math.max(DISPLAY.x, left);
+      const visibleHeight =
+        Math.min(DISPLAY.height, top + sprite.height) - Math.max(DISPLAY.y, top);
+      expect(visibleWidth).toBeGreaterThanOrEqual(MIN_VISIBLE_PET_DIP - 1e-6);
+      expect(visibleHeight).toBeGreaterThanOrEqual(MIN_VISIBLE_PET_DIP - 1e-6);
+    }
+  });
+
+  it('works on a display with a negative origin', () => {
+    const leftScreen = { x: -1920, y: 0, width: 1920, height: 1080 };
+    const sprite = spriteBoxFor(1);
+    const farLeft = clampPetPlacement(-9000, 300, 1, leftScreen);
+    expect(farLeft.x + sprite.x + sprite.width).toBe(leftScreen.x + MIN_VISIBLE_PET_DIP);
+
+    const farRight = clampPetPlacement(9000, 300, 1, leftScreen);
+    expect(farRight.x + sprite.x).toBe(leftScreen.x + leftScreen.width - MIN_VISIBLE_PET_DIP);
   });
 });
 

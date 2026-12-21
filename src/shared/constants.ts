@@ -19,10 +19,6 @@ export const BUBBLE_INTERACTIVE_MARGIN_MS = 600;
 
 export const DRAG_THRESHOLD = 4;
 export const CLICK_MAX_DURATION = 400;
-export const SNAP_DISTANCE = 48;
-
-/** How long the pet takes to glide into a corner when it is dropped near one. */
-export const SNAP_DURATION_MS = 180;
 
 /**
  * How long the speech bubble takes to fade out. It matches the

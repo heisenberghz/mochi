@@ -39,12 +39,18 @@ import {
   PET_SCALES,
   QUIET_MINUTE_MAX,
   QUIET_MINUTE_MIN,
-  SNAP_DISTANCE,
-  SNAP_DURATION_MS,
   WALK_SPEED_DIP_PER_SECOND,
 } from '../shared/constants';
 import { localDateKey } from '../shared/dates';
-import { isInsideHitRegion, BUBBLE_REGION, petWindowSize } from '../shared/geometry';
+import {
+  clampPetPlacement,
+  isInsideHitRegion,
+  BUBBLE_REGION,
+  petWindowSize,
+  spriteCenterFor,
+  spriteBoxFor,
+  MIN_VISIBLE_PET_DIP,
+} from '../shared/geometry';
 import type { PetScale } from '../shared/constants';
 import type { WatchableAgent } from '../shared/types';
 import { defaultPersistedState } from '../domain/persistence-schema';
@@ -114,10 +120,6 @@ function isPoint(value: unknown): value is Point {
     typeof point.y === 'number' &&
     Number.isFinite(point.y)
   );
-}
-
-function distance(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 /** How often the idle clock is read. Reading it every tick would be wasteful. */
@@ -318,7 +320,7 @@ export class MochiController {
   async start(): Promise<void> {
     this.applyLoginItem();
     this.petWindow = createPetWindow(this.store);
-    this.petWindow.setIgnoreMouseEvents(true, { forward: true });
+    this.setPetInteractive(false);
     this.wirePetWindow();
     this.registerIpc();
 
@@ -363,10 +365,10 @@ export class MochiController {
     powerMonitor.on('lock-screen', () => this.onLock());
     powerMonitor.on('unlock-screen', () => this.onUnlock());
     screen.on('display-metrics-changed', () => {
-      if (this.petWindow) clampPlacement(this.petWindow);
+      if (this.petWindow) clampPlacement(this.petWindow, this.store.state.settings.petScale);
     });
     screen.on('display-removed', () => {
-      if (this.petWindow) clampPlacement(this.petWindow);
+      if (this.petWindow) clampPlacement(this.petWindow, this.store.state.settings.petScale);
     });
   }
 
@@ -545,17 +547,46 @@ export class MochiController {
         const area = screen.getPrimaryDisplay().workArea;
         const size = win?.getBounds();
 
-        // The pet must never be able to sit over the taskbar.
+        // The pet can be put anywhere on the whole display — over the
+        // taskbar, against the top and side edges — while keeping a strip of
+        // her visible enough to grab again. A spot inside the display stays
+        // exactly where it was put.
         if (win && size) {
-          win.setBounds({
-            x: area.x + 40,
-            y: area.y + area.height - 40,
-            width: size.width,
-            height: size.height,
-          });
-          clampPlacement(win);
-          const after = win.getBounds();
-          windowChecks.taskbar = { y: after.y, maxY: area.y + area.height - after.height };
+          const scale = this.store.state.settings.petScale;
+          const display = screen.getPrimaryDisplay();
+          const screenRect = display.bounds;
+          const sprite = spriteBoxFor(scale);
+          const place = (x: number, y: number): Record<string, number> => {
+            win.setBounds({ x, y, width: size.width, height: size.height });
+            clampPlacement(win, scale);
+            const at = win.getBounds();
+            const left = at.x + sprite.x;
+            const top = at.y + sprite.y;
+            return { left, top, right: left + sprite.width, bottom: top + sprite.height };
+          };
+          const bottomRight = place(
+            screenRect.x + screenRect.width + 500,
+            screenRect.y + screenRect.height + 500,
+          );
+          const topLeft = place(
+            screenRect.x - screenRect.width - 500,
+            screenRect.y - screenRect.height - 500,
+          );
+          const insideAt = { x: screenRect.x + 180, y: screenRect.y + 240 };
+          win.setBounds({ ...insideAt, width: size.width, height: size.height });
+          clampPlacement(win, scale);
+          const insideAfter = win.getBounds();
+          windowChecks.placement = {
+            margin: MIN_VISIBLE_PET_DIP,
+            display: screenRect,
+            workAreaBottom: display.workArea.y + display.workArea.height,
+            bottomRight,
+            topLeft,
+            inside: {
+              requested: insideAt,
+              got: { x: insideAfter.x, y: insideAfter.y },
+            },
+          };
         }
 
         // The pet must keep living while it is hidden. Counting the broadcasts
@@ -609,29 +640,25 @@ export class MochiController {
           durationMs: 3600,
         };
 
-        // Dropping the pet near a corner should glide into it, not teleport.
+        // Dropping near a corner keeps the pet exactly where she was left,
+        // with no snap or glide back into a corner.
         if (win && size) {
-          const corner = { x: area.x + 16, y: area.y + 16 };
-          // Close enough to snap to, but far enough that a jump would show.
-          const offset = 30;
+          const display = screen.getPrimaryDisplay();
+          const start = { x: display.bounds.x + 46, y: display.bounds.y + 46 };
           win.setBounds({
-            x: corner.x + offset,
-            y: corner.y + offset,
+            x: start.x,
+            y: start.y,
             width: size.width,
             height: size.height,
           });
           this.simulateDrop();
           await this.sleep(80);
           const mid = win.getBounds();
-          windowChecks.snap = {
-            start: { x: corner.x + offset, y: corner.y + offset },
-            mid: { x: mid.x, y: mid.y },
-            target: corner,
-          };
-          await this.sleep(500);
+          await this.sleep(400);
           const end = win.getBounds();
-          windowChecks.snap = {
-            ...(windowChecks.snap as Record<string, unknown>),
+          windowChecks.drop = {
+            start,
+            mid: { x: mid.x, y: mid.y },
             end: { x: end.x, y: end.y },
           };
         }
@@ -866,7 +893,7 @@ export class MochiController {
       setTimeout(() => {
         if (this.isQuitting || this.petWindow) return;
         this.petWindow = createPetWindow(this.store);
-        this.petWindow.setIgnoreMouseEvents(true, { forward: true });
+        this.setPetInteractive(false);
         this.wirePetWindow();
         this.petWindow.webContents.once('did-finish-load', () => {
           this.petWindow?.showInactive();
@@ -939,8 +966,17 @@ export class MochiController {
     const inside = onPet || onBubble;
 
     if (inside === this.cursorInside) return;
-    this.cursorInside = inside;
-    this.petWindow.setIgnoreMouseEvents(!inside, { forward: true });
+    this.setPetInteractive(inside);
+  }
+
+  /**
+   * Set whether the pet window accepts the mouse, keeping the watcher's
+   * memory in step. Every change to the window's click-through state goes
+   * through here, so the next cursor poll cannot be fooled by a stale value.
+   */
+  private setPetInteractive(interactive: boolean): void {
+    this.cursorInside = interactive;
+    this.petWindow?.setIgnoreMouseEvents(!interactive, { forward: true });
   }
 
   private behaviorTick(): void {
@@ -1017,7 +1053,7 @@ export class MochiController {
   private onResume(): void {
     this.usage.noteResume(Date.now());
     this.brain.forceWake(Date.now());
-    clampPlacement(this.petWindow!);
+    clampPlacement(this.petWindow!, this.store.state.settings.petScale);
     this.offerToResume('suspend');
     this.broadcast();
   }
@@ -1072,7 +1108,7 @@ export class MochiController {
   /** Drop the pet where it is, as if the user let go. Only the smoke test can use this. */
   simulateDrop(): void {
     if (!this.smoke) return;
-    this.endDrag(false);
+    this.endDrag();
   }
 
   /**
@@ -1237,7 +1273,8 @@ export class MochiController {
     if (!this.petWindow) return;
     this.petWindow.showInactive();
     this.petWindow.setAlwaysOnTop(true, 'screen-saver');
-    this.petWindow.setIgnoreMouseEvents(true, { forward: true });
+    this.setPetInteractive(false);
+    if (!this.smoke) this.watchCursor();
     this.brain.wave(Date.now());
     this.broadcast();
   }
@@ -1245,7 +1282,7 @@ export class MochiController {
   private hidePet(): void {
     if (!this.petWindow) return;
     this.stopMotion();
-    this.petWindow.setIgnoreMouseEvents(true, { forward: true });
+    this.setPetInteractive(false);
     this.petWindow.hide();
     this.persistNow();
     this.broadcast();
@@ -1282,7 +1319,7 @@ export class MochiController {
     const bottom = current.y + current.height;
     const x = Math.round(current.x + (current.width - size.width) / 2);
     const y = Math.round(bottom - size.height);
-    const clamped = clampToDisplay(x, y, size);
+    const clamped = clampToDisplay(x, y, scale);
 
     win.setBounds({ ...clamped, width: size.width, height: size.height });
     // The saved placement is a top-left corner, so it must follow the resize
@@ -1386,8 +1423,12 @@ export class MochiController {
 
     const win = this.petWindow;
     const bounds = win.getBounds();
-    const display = screen.getDisplayMatching(bounds);
-    const area = display.workArea;
+    const scale = this.store.state.settings.petScale;
+    const center = spriteCenterFor(scale);
+    const display = screen.getDisplayNearestPoint({
+      x: Math.round(bounds.x + center.x),
+      y: Math.round(bounds.y + center.y),
+    });
     const startX = bounds.x;
 
     // The distance comes from the speed the pet is supposed to walk at, so the
@@ -1395,15 +1436,18 @@ export class MochiController {
     const duration = Math.max(600, walk.durationMs);
     const step = Math.round(WALK_SPEED_DIP_PER_SECOND * (duration / 1000));
 
-    let targetX = startX + walk.facing * step;
-    const minX = area.x + 8;
-    const maxX = area.x + area.width - bounds.width - 8;
+    const desiredX = startX + walk.facing * step;
+    let targetX = clampPetPlacement(desiredX, bounds.y, scale, display.bounds).x;
 
-    if (targetX < minX || targetX > maxX) {
-      targetX = startX - walk.facing * step;
+    if (targetX !== desiredX) {
+      targetX = clampPetPlacement(
+        startX - walk.facing * step,
+        bounds.y,
+        scale,
+        display.bounds,
+      ).x;
       this.brain.flipFacing();
     }
-    targetX = Math.round(Math.min(maxX, Math.max(minX, targetX)));
 
     if (Math.abs(targetX - startX) < 30) return;
 
@@ -1466,82 +1510,64 @@ export class MochiController {
     const cursor = screen.getCursorScreenPoint();
     this.dragOffset = { x: cursor.x - bounds.x, y: cursor.y - bounds.y };
     this.brain.startDrag(Date.now());
-    win.setIgnoreMouseEvents(false);
+    this.setPetInteractive(true);
     this.broadcast();
 
     this.stopDragTimers();
     this.dragTimer = setInterval(() => {
       if (!this.petWindow || !this.dragOffset) return;
-      const display = screen.getDisplayMatching(this.petWindow.getBounds());
-      const area = display.workArea;
       const current = screen.getCursorScreenPoint();
-      const width = this.petWindow.getBounds().width;
-      const height = this.petWindow.getBounds().height;
-      const x = Math.min(
-        area.x + area.width - 96,
-        Math.max(area.x - width + 96, current.x - this.dragOffset.x),
+      // Follow the pointer, so crossing to another monitor carries the pet
+      // onto that monitor's whole display instead of stopping at the first.
+      const display = screen.getDisplayNearestPoint(current);
+      const scale = this.store.state.settings.petScale;
+      const next = clampPetPlacement(
+        current.x - this.dragOffset.x,
+        current.y - this.dragOffset.y,
+        scale,
+        display.bounds,
       );
-      // The pet's feet must never reach the taskbar, so the window stays
-      // inside the work area vertically.
-      const y = Math.min(
-        area.y + area.height - height,
-        Math.max(area.y, current.y - this.dragOffset.y),
-      );
-      this.petWindow.setBounds({
-        x: Math.round(x),
-        y: Math.round(y),
-        width,
-        height,
-      });
+      const now = this.petWindow.getBounds();
+      if (next.x !== now.x || next.y !== now.y) {
+        this.petWindow.setBounds({
+          x: next.x,
+          y: next.y,
+          width: now.width,
+          height: now.height,
+        });
+      }
     }, 16);
 
-    this.dragWatchdog = setTimeout(() => this.endDrag(true), 15_000);
+    this.dragWatchdog = setTimeout(() => this.endDrag(), 15_000);
   }
 
-  private endDrag(canceled = false): void {
+  private endDrag(): void {
     this.stopDragTimers();
     this.dragOffset = null;
 
-    if (!this.petWindow) {
+    const win = this.petWindow;
+    if (!win || win.isDestroyed()) {
       this.brain.endDrag(Date.now());
       return;
     }
 
-    const win = this.petWindow;
+    const scale = this.store.state.settings.petScale;
     const bounds = win.getBounds();
-    let corner: Point | null = null;
-
-    if (!canceled) {
-      const display = screen.getDisplayMatching(bounds);
-      const area = display.workArea;
-      const margin = 16;
-      const corners: Point[] = [
-        { x: area.x + margin, y: area.y + margin },
-        { x: area.x + area.width - bounds.width - margin, y: area.y + margin },
-        { x: area.x + margin, y: area.y + area.height - bounds.height - margin },
-        {
-          x: area.x + area.width - bounds.width - margin,
-          y: area.y + area.height - bounds.height - margin,
-        },
-      ];
-      const nearest = corners.reduce((best, candidate) =>
-        distance(bounds, candidate) < distance(bounds, best) ? candidate : best,
-      );
-      if (distance(bounds, nearest) <= SNAP_DISTANCE) {
-        corner = { x: Math.round(nearest.x), y: Math.round(nearest.y) };
-      }
+    const clamped = clampToDisplay(bounds.x, bounds.y, scale);
+    if (clamped.x !== bounds.x || clamped.y !== bounds.y) {
+      win.setPosition(clamped.x, clamped.y);
     }
 
-    if (corner) {
-      // The pet glides into the corner rather than teleporting.
-      this.glideTo(corner.x, corner.y, SNAP_DURATION_MS);
-    } else {
-      this.store.setPlacement(bounds.x, bounds.y);
-      this.store.flush();
-    }
+    // No snap and no glide: the pet stays exactly where she was dropped.
+    this.store.setPlacement(clamped.x, clamped.y);
+    this.store.flush();
 
     this.brain.endDrag(Date.now());
-    win.setIgnoreMouseEvents(true, { forward: true });
+    // Re-check the pointer straight away instead of leaving the window
+    // click-through until the next poll: after a drop the cursor is still on
+    // the pet, so she must stay grabbable for the very next drag.
+    this.setPetInteractive(false);
+    if (!this.smoke) this.watchCursor();
     this.broadcast();
   }
 
@@ -1753,9 +1779,7 @@ export class MochiController {
       if (!fromPet(event) || typeof value !== 'boolean') return { ok: false };
       // During the smoke test the real mouse would make the pet flaky, so the
       // window stays click-through and only the app itself drives it.
-      if (!this.smoke) {
-        this.petWindow?.setIgnoreMouseEvents(!value, { forward: true });
-      }
+      if (!this.smoke) this.setPetInteractive(value);
       return { ok: true };
     });
 
@@ -1776,7 +1800,7 @@ export class MochiController {
     ipcMain.handle('pet:dragEnd', (event, payload: unknown): OkResult => {
       if (!fromPet(event)) return { ok: false };
       if (!isPoint(payload)) return { ok: false, error: 'invalid cursor' };
-      this.endDrag(false);
+      this.endDrag();
       return { ok: true };
     });
 

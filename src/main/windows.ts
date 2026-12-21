@@ -2,7 +2,7 @@ import { app, BrowserWindow, screen } from 'electron';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import type { PetScale } from '../shared/constants';
-import { petWindowSize } from '../shared/geometry';
+import { clampPetPlacement, petWindowSize } from '../shared/geometry';
 import { hardenWebContents } from './hardening';
 import { nodeFileOps, writeFileAtomically } from './atomic-write';
 import type { Store } from './store';
@@ -48,22 +48,25 @@ function defaultPetPosition(scale: PetScale): { x: number; y: number } {
 export function clampToDisplay(
   x: number,
   y: number,
-  size: { width: number; height: number },
+  scale: PetScale,
 ): { x: number; y: number } {
-  const bounds = { x, y, width: size.width, height: size.height };
-  const display = screen.getDisplayMatching(bounds);
-  const area = display.workArea;
+  // Pick the display that moves the pet the least. A placement that is
+  // already valid on any display stays exactly where it was, even when the
+  // pet straddles the seam between two monitors.
+  const [first, ...rest] = screen.getAllDisplays();
+  if (!first) return { x: Math.round(x), y: Math.round(y) };
 
-  return {
-    x: Math.round(
-      Math.min(area.x + area.width - 96, Math.max(area.x - size.width + 96, x)),
-    ),
-    // The pet's feet must never reach the taskbar, so the whole window stays
-    // inside the work area vertically.
-    y: Math.round(
-      Math.min(area.y + area.height - size.height, Math.max(area.y, y)),
-    ),
-  };
+  let best = clampPetPlacement(x, y, scale, first.bounds);
+  let bestDistance = (best.x - x) ** 2 + (best.y - y) ** 2;
+  for (const display of rest) {
+    const candidate = clampPetPlacement(x, y, scale, display.bounds);
+    const candidateDistance = (candidate.x - x) ** 2 + (candidate.y - y) ** 2;
+    if (candidateDistance < bestDistance) {
+      best = candidate;
+      bestDistance = candidateDistance;
+    }
+  }
+  return best;
 }
 
 export function createPetWindow(store: Store): BrowserWindow {
@@ -74,7 +77,9 @@ export function createPetWindow(store: Store): BrowserWindow {
   // per origin and the Den loads from the same file origin.
   const scale = store.state.settings.petScale;
   const size = petWindowSize(scale);
-  const position = saved ? clampToDisplay(saved.x, saved.y, size) : defaultPetPosition(scale);
+  const position = saved
+    ? clampToDisplay(saved.x, saved.y, scale)
+    : defaultPetPosition(scale);
 
   const win = new BrowserWindow({
     width: size.width,
@@ -151,9 +156,9 @@ export function createDenWindow(): BrowserWindow {
   return win;
 }
 
-export function clampPlacement(win: BrowserWindow): void {
+export function clampPlacement(win: BrowserWindow, scale: PetScale): void {
   const bounds = win.getBounds();
-  const next = clampToDisplay(bounds.x, bounds.y, bounds);
+  const next = clampToDisplay(bounds.x, bounds.y, scale);
   if (next.x !== bounds.x || next.y !== bounds.y) {
     win.setPosition(next.x, next.y);
   }

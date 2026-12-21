@@ -1831,7 +1831,7 @@ const [highContrast, setHighContrast] = useState(false);
 
               <Toggle
                 label={`Let ${settings.petName} wander`}
-                description="Small walks along the bottom of the screen."
+                description="Short walks now and then, from wherever you leave them."
                 checked={settings.roam}
                 onChange={(value) => void saveSettings({ roam: value })}
               />

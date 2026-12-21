@@ -378,4 +378,15 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   toast had pale text on its pale inverted background, and the high-contrast room kept a cream
   background glow. Checks: typecheck 0, lint 0, 351/351 tests, build ok, detector 0, smoke all
   phases green. Still owed: your own eyes in the real app.
+- **21 December 2026 — Whole-screen pet placement fix (not committed yet).** The pet can now
+  be placed anywhere on the display: over the taskbar, against the top and side edges, and
+  across monitors. The corner snap and the work-area lock are gone, a drop stays exactly
+  where it was left, and at least 48 DIPs of the visible pet stay on screen so she can always
+  be grabbed again. Settings now says walks happen from wherever you leave her.
+  A follow-up fix made grabbing work again right after a drop: every
+  click-through change now goes through one helper that keeps the cursor
+  watcher's state in step, and a drop immediately re-checks the pointer so the
+  pet does not stay stuck click-through while the cursor is still on her.
+  Checks: typecheck 0, lint 0, 358/358 tests, build ok, detector 0, smoke all
+  phases green.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._
