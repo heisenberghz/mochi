@@ -150,6 +150,56 @@ interface SmokePowerFlow {
   error?: string;
 }
 
+interface SmokeLookProgress {
+  look: string;
+  energy: number;
+  mood: number;
+  xp: number;
+  level: number;
+  focusStatus: string;
+  focusPhase: string;
+  remainingMs: number;
+  completedToday: number;
+  focusedMsToday: number;
+}
+
+interface SmokeLookCard {
+  look: string | null;
+  label: string | null;
+  preview: string | null;
+  wearing: boolean;
+  tag: string | null;
+}
+
+interface SmokeLookFlow {
+  error?: string;
+  before?: SmokeLookProgress;
+  after?: SmokeLookProgress;
+  tab?: {
+    title: string | null;
+    note: string | null;
+    cards: SmokeLookCard[];
+  };
+  selected?: Omit<SmokeLookCard, 'preview'> | null;
+  selectedCount?: number;
+  petLook?: string | null;
+}
+
+function lookProgress(snapshot: AppSnapshot): SmokeLookProgress {
+  return {
+    look: snapshot.pet.look,
+    energy: snapshot.pet.energy,
+    mood: snapshot.pet.mood,
+    xp: snapshot.pet.xp,
+    level: snapshot.pet.level,
+    focusStatus: snapshot.focus.status,
+    focusPhase: snapshot.focus.phase,
+    remainingMs: snapshot.focus.remainingMs,
+    completedToday: snapshot.focus.completedToday,
+    focusedMsToday: snapshot.focus.focusedMsToday,
+  };
+}
+
 export class MochiController {
   private readonly store: Store;
   private readonly smoke: boolean;
@@ -377,6 +427,7 @@ export class MochiController {
     const tabs: Record<string, unknown> = {};
     const windowChecks: Record<string, unknown> = {};
     const focusFlow: SmokeFocusFlow = {};
+    const lookFlow: SmokeLookFlow = {};
     const powerFlow: SmokePowerFlow = {
       beforeSleep: 0,
       duringSleep: { status: 'idle', pauseReason: null, remainingMs: 0 },
@@ -434,6 +485,57 @@ export class MochiController {
         focusFlow.configWorkMin = this.focus.getConfig().workMin;
       } catch (error) {
         focusFlow.error = String(error);
+      }
+
+      // Pick a different look from the new Looks tab and make sure only the
+      // look changed: the pet's progress and the focus state stay put.
+      try {
+        await den.webContents.executeJavaScript(
+          `Array.from(document.querySelectorAll('.nav-item'))
+             .find((n) => n.textContent === 'Looks')?.click()`,
+        );
+        await this.sleep(350);
+        lookFlow.before = lookProgress(this.snapshot());
+        lookFlow.tab = await den.webContents.executeJavaScript(
+          `({
+            title: document.querySelector('.den-title')?.textContent ?? null,
+            note: document.querySelector('.looks-note')?.textContent ?? null,
+            cards: Array.from(document.querySelectorAll('.look-card')).map((card) => ({
+              look: card.getAttribute('data-look'),
+              label: card.querySelector('.look-name')?.textContent ?? null,
+              preview: card.querySelector('.pet-sprite')?.getAttribute('data-look') ?? null,
+              wearing: card.getAttribute('aria-pressed') === 'true',
+              tag: card.querySelector('.look-tag')?.textContent ?? null
+            }))
+          })`,
+        );
+        await den.webContents.executeJavaScript(
+          `document.querySelector('.look-card[data-look="grogu"]')?.click()`,
+        );
+        await this.sleep(400);
+        lookFlow.after = lookProgress(this.snapshot());
+        lookFlow.selected = await den.webContents.executeJavaScript(
+          `(() => {
+            const card = document.querySelector('.look-card[data-look="grogu"]');
+            return card
+              ? {
+                  look: card.getAttribute('data-look'),
+                  label: card.querySelector('.look-name')?.textContent ?? null,
+                  wearing: card.getAttribute('aria-pressed') === 'true',
+                  tag: card.querySelector('.look-tag')?.textContent ?? null
+                }
+              : null;
+          })()`,
+        );
+        lookFlow.selectedCount = await den.webContents.executeJavaScript(
+          `Array.from(document.querySelectorAll('.look-card'))
+             .filter((card) => card.getAttribute('aria-pressed') === 'true').length`,
+        );
+        lookFlow.petLook = await win.webContents.executeJavaScript(
+          "document.querySelector('.pet-sprite')?.getAttribute('data-look') ?? null",
+        );
+      } catch (error) {
+        lookFlow.error = String(error);
       }
 
       // The window and the pet's behaviour. Everything here is checked by the
@@ -589,7 +691,7 @@ export class MochiController {
       }
 
       // Walk through the Den's tabs, so each one is known to render.
-      for (const tabName of ['Focus', 'Settings']) {
+      for (const tabName of ['Focus', 'Looks', 'Settings']) {
         await den.webContents.executeJavaScript(
           `Array.from(document.querySelectorAll('.nav-item'))
              .find((n) => n.textContent === ${JSON.stringify(tabName)})?.click()`,
@@ -600,7 +702,8 @@ export class MochiController {
             fields: document.querySelectorAll('.number-field').length,
             buttons: Array.from(document.querySelectorAll('.btn')).map((b) => b.textContent.trim()),
             inputs: document.querySelectorAll('input, select').length,
-            cards: document.querySelectorAll('.card').length
+            cards: document.querySelectorAll('.card').length,
+            lookCards: document.querySelectorAll('.look-card').length
           })`,
         );
       }
@@ -633,6 +736,7 @@ export class MochiController {
           }
         : null,
       focusFlow,
+      lookFlow,
       powerFlow,
       windowChecks,
       state: this.petWindow ? this.snapshot() : null,
@@ -673,10 +777,22 @@ export class MochiController {
   private async runSmokeRecover(): Promise<void> {
     await this.sleep(1200);
 
+    let spriteLook: string | null = null;
+    try {
+      spriteLook =
+        (await this.petWindow?.webContents.executeJavaScript(
+          "document.querySelector('.pet-sprite')?.getAttribute('data-look') ?? null",
+        )) ?? null;
+    } catch {
+      // The smoke script will notice the missing sprite look.
+    }
+
     const result = {
       focus: this.focus.state(),
       config: this.focus.getConfig(),
       welcome: this.welcome,
+      look: this.snapshot().pet.look,
+      spriteLook,
     };
 
     writeFileSync(

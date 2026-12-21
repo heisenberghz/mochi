@@ -16,18 +16,23 @@ import {
   AGENT_STATE_LABEL,
   DEFAULT_AGENT_WATCH,
   HOTKEY_DEFAULTS,
+  LOOKS,
   PET_SCALES,
 } from '../../../shared/constants';
-import type { WatchableAgent } from '../../../shared/types';
+import type { LookId, WatchableAgent } from '../../../shared/types';
+import { emotionFor } from '../../../shared/emotion';
+import { lookLabel, withWornLook } from '../../../shared/looks';
 import { formatTime, mockSnapshot } from '../mock';
+import { PetSprite } from '../pet/PetSprite';
 
-type Tab = 'home' | 'focus' | 'time' | 'insights' | 'settings';
+type Tab = 'home' | 'focus' | 'time' | 'insights' | 'looks' | 'settings';
 
 const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
   { id: 'home', label: 'Home' },
   { id: 'focus', label: 'Focus' },
   { id: 'time', label: 'Time' },
   { id: 'insights', label: 'Insights' },
+  { id: 'looks', label: 'Looks' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -707,6 +712,28 @@ const [highContrast, setHighContrast] = useState(false);
     [busy],
   );
 
+  const changeLook = useCallback(
+    async (look: LookId) => {
+      const api = window.mochi;
+      if (!api || busy || snapshot.pet.look === look) return;
+      setBusy(true);
+      try {
+        const result = await api.setLook(look);
+        if (!result.ok) {
+          say('Could not change the look just now. Please try again.', true);
+          return;
+        }
+        setSnapshot((prev) => withWornLook(prev, look));
+        say(`Now wearing ${lookLabel(look)}.`);
+      } catch {
+        say('Could not change the look just now. Please try again.', true);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, say, snapshot.pet.look],
+  );
+
   const saveSettings = useCallback(async (patch: Partial<Settings>) => {
     setSnapshot((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
     const api = window.mochi;
@@ -836,7 +863,9 @@ const [highContrast, setHighContrast] = useState(false);
                     ? 'Time'
                     : tab === 'insights'
                       ? 'Insights'
-                      : 'Settings'}
+                      : tab === 'looks'
+                        ? 'Looks'
+                        : 'Settings'}
             </h1>
             <p className="den-subtitle">
               {tab === 'home'
@@ -847,7 +876,9 @@ const [highContrast, setHighContrast] = useState(false);
                     ? 'Where your day went. Just the facts.'
                     : tab === 'insights'
                       ? 'The truth about your week, without judgment.'
-                      : 'Small choices. Everything stays on this PC.'}
+                      : tab === 'looks'
+                        ? 'Six free looks. Switch whenever you like.'
+                        : 'Small choices. Everything stays on this PC.'}
             </p>
           </div>
           {tab !== 'settings' ? (
@@ -1671,6 +1702,51 @@ const [highContrast, setHighContrast] = useState(false);
                 ) : null}
               </Card>
             )}
+          </div>
+        ) : null}
+
+        {tab === 'looks' ? (
+          <div className="grid-looks">
+            <p className="looks-note">
+              All six looks are free. Switching only changes how {settings.petName} looks —
+              XP, level, mood, energy and focus stay exactly the same.
+            </p>
+            <div className="look-grid" role="group" aria-label="Pet looks">
+              {LOOKS.map((look) => {
+                const wearing = pet.look === look.id;
+                return (
+                  <button
+                    key={look.id}
+                    type="button"
+                    className={`look-card${wearing ? ' is-wearing' : ''}`}
+                    data-look={look.id}
+                    aria-pressed={wearing}
+                    aria-label={wearing ? `${look.label}, wearing` : `Wear ${look.label}`}
+                    disabled={!connected || busy}
+                    onClick={() => void changeLook(look.id)}
+                  >
+                    <span className="look-stage" aria-hidden="true">
+                      <PetSprite
+                        behavior="idle"
+                        look={look.id}
+                        facing={1}
+                        poked={false}
+                        interactive={false}
+                        settling={false}
+                        animationPaused={false}
+                        emotion={emotionFor(pet)}
+                      />
+                    </span>
+                    <span className="look-meta">
+                      <span className="look-name">{look.label}</span>
+                      <span className={`look-tag${wearing ? ' is-wearing' : ''}`}>
+                        {wearing ? 'Wearing' : 'Free'}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : null}
 

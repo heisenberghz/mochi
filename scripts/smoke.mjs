@@ -113,6 +113,11 @@ async function main() {
     den.dom.nav,
   );
   check(
+    Array.isArray(den.dom.nav) && den.dom.nav.includes('Looks'),
+    'Den navigation is missing the Looks tab.',
+    den.dom.nav,
+  );
+  check(
     Array.isArray(den.dom.nav) && !den.dom.nav.includes('Locker'),
     'The Den still shows the removed Locker tab.',
     den.dom.nav,
@@ -140,6 +145,111 @@ async function main() {
   const settingsTab = den.tabs?.Settings;
   check(settingsTab, 'The Den settings tab did not render.');
   check(settingsTab.inputs >= 2, 'The Den settings tab has no controls.', settingsTab.inputs);
+
+  const looksTab = den.tabs?.Looks;
+  check(looksTab, 'The Den looks tab did not render.');
+  check(
+    looksTab.lookCards === 6,
+    'The Den looks tab does not show all six looks.',
+    looksTab.lookCards,
+  );
+
+  const lookFlow = result.lookFlow ?? {};
+  check(!lookFlow.error, 'Looks flow threw.', lookFlow.error);
+  check(
+    lookFlow.tab?.title === 'Looks',
+    'The Den did not open the Looks tab.',
+    lookFlow.tab?.title,
+  );
+  const lookCards = lookFlow.tab?.cards ?? [];
+  check(
+    Array.isArray(lookCards) && lookCards.length === 6,
+    'The Looks tab does not show six look cards.',
+    lookCards.length,
+  );
+  const expectedLooks = [
+    ['mochi', 'Mochi'],
+    ['darth-vader', 'Darth Vader'],
+    ['charmander', 'Charmander'],
+    ['grogu', 'Grogu'],
+    ['spider-man-pixel', 'Spider-Man (Pixel)'],
+    ['spider-man-chibi', 'Spider-Man (Chibi)'],
+  ];
+  for (const [id, name] of expectedLooks) {
+    const card = lookCards.find((item) => item.look === id);
+    check(card, `The Looks tab is missing ${name}.`, lookCards);
+    check(card.label === name, `${name} has the wrong label in the Looks tab.`, card.label);
+    check(
+      card.preview === id,
+      `${name} does not have its own live preview in the Looks tab.`,
+      card.preview,
+    );
+  }
+  const wearingAtStart = lookCards.filter((card) => card.wearing);
+  check(
+    wearingAtStart.length === 1 &&
+      wearingAtStart[0].look === 'mochi' &&
+      wearingAtStart[0].tag === 'Wearing',
+    'The Looks tab does not start with Mochi marked Wearing.',
+    wearingAtStart,
+  );
+  check(
+    lookCards.filter((card) => card.tag === 'Free').length === 5,
+    'The other five looks are not all offered as free.',
+    lookCards.map((card) => card.tag),
+  );
+  check(
+    typeof lookFlow.tab?.note === 'string' &&
+      /free/i.test(lookFlow.tab.note) &&
+      /stay exactly the same/i.test(lookFlow.tab.note),
+    'The Looks tab does not say that looks are free and progress stays the same.',
+    lookFlow.tab?.note,
+  );
+  check(
+    lookFlow.before?.look === 'mochi',
+    'The pet did not start the Looks check as Mochi.',
+    lookFlow.before,
+  );
+  check(
+    lookFlow.after?.look === 'grogu',
+    'Choosing Grogu in the Looks tab did not switch the look.',
+    lookFlow.after,
+  );
+  check(
+    lookFlow.petLook === 'grogu',
+    'The pet sprite did not change to the chosen look.',
+    lookFlow.petLook,
+  );
+  check(
+    lookFlow.selected?.look === 'grogu' &&
+      lookFlow.selected?.label === 'Grogu' &&
+      lookFlow.selected?.wearing === true &&
+      lookFlow.selected?.tag === 'Wearing',
+    'The chosen look is not marked Wearing in the Looks tab.',
+    lookFlow.selected,
+  );
+  check(
+    lookFlow.selectedCount === 1,
+    'More than one look is marked Wearing.',
+    lookFlow.selectedCount,
+  );
+  for (const field of [
+    'energy',
+    'mood',
+    'xp',
+    'level',
+    'focusStatus',
+    'focusPhase',
+    'remainingMs',
+    'completedToday',
+    'focusedMsToday',
+  ]) {
+    check(
+      lookFlow.after?.[field] === lookFlow.before?.[field],
+      `Switching looks changed ${field}.`,
+      { before: lookFlow.before, after: lookFlow.after },
+    );
+  }
 
   const flow = result.focusFlow ?? {};
   check(!flow.error, 'Focus flow threw.', flow.error);
@@ -308,6 +418,16 @@ async function main() {
     recovered.config?.workMin === 50,
     'The session length did not survive the restart.',
     recovered.config,
+  );
+  check(
+    recovered.look === 'grogu',
+    'The chosen look did not survive the restart.',
+    recovered.look,
+  );
+  check(
+    recovered.spriteLook === 'grogu',
+    'The pet did not come back with the chosen look.',
+    recovered.spriteLook,
   );
 
   console.log('Recovery assertions passed.');

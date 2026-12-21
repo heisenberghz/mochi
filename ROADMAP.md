@@ -4,7 +4,7 @@
 > original product specification. This file is the one we actually build from, and it gets
 > updated after every piece of work so you can always see where we are.
 >
-> **Last updated:** 2026-12-19 · **Repo:** `D:\pet` · **Branch:** `main`
+> **Last updated:** 2026-12-20 · **Repo:** `D:\pet` · **Branch:** `main`
 
 ---
 
@@ -343,6 +343,42 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 ## 7. Status log
 
 *Newest first. I add an entry after each piece of work.*
+
+### 2026-12-20 — Pet looks, stage 4: the Den Looks tab
+
+The six free looks can now be switched from the Den. There is no shop, price, currency,
+unlock or "wear all" button, and classic Mochi is unchanged.
+
+- **Looks tab:** a new tab between Insights and Settings, headed **Looks** with "Six free
+  looks. Switch whenever you like." A short note says all six are free and that switching
+  only changes how the pet looks while XP, level, mood, energy and focus stay exactly the
+  same. Below it, a 3×2 gallery of real buttons shows each look's live animated preview,
+  its exact name, and `Free`; the worn look has a warm preview stage, an accent ring and
+  `Wearing`.
+- **Switching:** choosing a card calls the existing `pet:setLook` once, shows a short
+  "Now wearing Grogu." note (or a sticky plain error if it fails), and disables the cards
+  while busy. Small shared helpers (`src/shared/looks.ts`) provide the real name and a
+  snapshot update that changes only `pet.look`; the main process saves the look immediately.
+- **Accessibility:** cards are buttons with `aria-pressed` and a visible ink focus ring,
+  the grid falls to two columns at ≤720 px and one at ≤520 px, and reduced-motion rules
+  still apply to the previews.
+- **Theme fixes found during the visual review:** the dark-theme toast had pale text on a
+  pale background (its token flips at night) and is now a readable inverted pill; the
+  high-contrast room was still showing the cream background glow and is now pure black.
+  The Looks card's selected tag was also added to the existing dark and high-contrast
+  accent-soft overrides.
+- **Smoke:** the built app walks to Looks, checks the six cards, names, previews, free note
+  and initial `Wearing` state, clicks Grogu, and verifies the snapshot and pet sprite both
+  change while energy, mood, XP, level and focus state stay identical. The recovery phase
+  checks Grogu is saved and the pet sprite comes back wearing it.
+- **Visual checks done here:** the tab was rendered in a temporary preview harness at
+  default size in light, dark and high contrast, at a narrow two-column width, and at
+  200% zoom (single column, no horizontal overflow); the default 967×664 view fits without
+  vertical scroll. **Still owed to the user's eyes:** seeing the tab in the real app on all
+  three themes, at their own display scaling. Stage 5 (docs, privacy, final checks) follows;
+  this stage is not committed yet.
+- **Checks:** typecheck 0, lint 0, 351/351 tests, build ok, design detector 0 findings,
+  smoke all phases green.
 
 ### 2026-12-19 — Pet looks, stage 3: five generated characters
 

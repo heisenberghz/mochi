@@ -367,4 +367,15 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   Visually inspected light and dark contact sheets at 200x220 plus each look's sleep and celebrate
   states. Still owed: the user's eyes in the real app. Smoke not run yet; stage 4 adds the Den
   Looks tab and restart check. Checks: typecheck 0, lint 0, 349/349 tests, build ok, detector 0.
+- **20 December 2026 — Pet looks, stage 4 done except the real-app look (not committed yet).**
+  The Den now has a **Looks** tab between Insights and Settings with a lead note and six free
+  cards: animated previews, real names, and a quiet `Free` tag; the worn one has a warm stage,
+  an accent ring and `Wearing`. Choosing a card saves and broadcasts the look at once and
+  leaves XP, level, mood, energy and focus progress untouched; classic Mochi is unchanged.
+  Smoke now switches to Grogu, proves the progress fields did not move, and checks the look and
+  pet sprite come back after a restart. Visual review in light, dark and high contrast at
+  default size, a narrow two-column width and 200% zoom also fixed two theme bugs: the dark
+  toast had pale text on its pale inverted background, and the high-contrast room kept a cream
+  background glow. Checks: typecheck 0, lint 0, 351/351 tests, build ok, detector 0, smoke all
+  phases green. Still owed: your own eyes in the real app.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._
