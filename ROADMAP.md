@@ -344,6 +344,29 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 
 *Newest first. I add an entry after each piece of work.*
 
+### 2026-12-22 — Antigravity no longer alerts when only the Gemini app is open
+
+Mochi kept showing "Antigravity might need you." even when Antigravity had never been
+opened. The cause was in the process watcher: it counted any program named `gemini.exe`
+as Antigravity, and the machine has Google's separate Gemini desktop app running from
+start-up. That app uses almost no processor time when idle, so after twenty quiet seconds
+Mochi guessed it was waiting for the user, and did so again and again.
+
+- **Right programs, right tools:** Antigravity is now recognised only by its own
+  executables — `Antigravity.exe`, `Antigravity IDE.exe` and its command-line tool
+  `agy.exe`. `gemini.exe` is no longer counted as any of the four coding tools, and the
+  Gemini desktop app no longer counts as a window an agent lives in.
+- **Tests:** seven new tests pin the name matching: each tool finds its own executable,
+  matching ignores upper/lower case, the Gemini app is never mistaken for Antigravity, and
+  the Gemini window is not treated as an agent's window.
+- **Docs:** README and the feature plan now say Mochi watches Antigravity, not
+  "Antigravity / Gemini".
+- **Known gap:** the "might need you" guess still comes from a tool being open and quiet,
+  so an Antigravity window left open all day can still prompt now and then. Only the
+  optional OpenCode add-on (not built yet) makes "needs you" exact.
+- **Checks:** typecheck 0, lint 0, 365/365 tests, build ok, design detector 0 findings,
+  smoke all phases green.
+
 ### 2026-12-21 — Free whole-screen pet placement
 
 The pet can be dragged and dropped anywhere on the whole display. This supersedes the

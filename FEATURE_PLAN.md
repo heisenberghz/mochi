@@ -43,7 +43,7 @@ You can turn it off and erase the history whenever you want.
 
 **Your coding tools**
 
-Mochi watches OpenCode, Antigravity / Gemini, freebuff and Claude.
+Mochi watches OpenCode, Antigravity, freebuff and Claude.
 While one is working she looks busy. When it finishes or needs you, she tells you — even if
 you are in another window. A small optional add-on makes "needs you" exact; without it we say
 "Still working?" instead of guessing.
@@ -198,7 +198,7 @@ we are at instead of pretending we know.
       Wait a moment before changing her mind, so one quiet second does not look like "needs you".
       Say "finished" only once per run.
 - [x] Add two working watchers, with a third deliberately left for later:
-  1. **Watch the programs** — see if OpenCode, Codebuff, Claude, Gemini or Antigravity is running
+  1. **Watch the programs** — see if OpenCode, Codebuff, Claude or Antigravity is running
      and busy. This always works, but it is a guess about "needs you".
   2. **Watch their own files** — OpenCode, Antigravity and Claude each write files while working.
      A growing file means working; quiet after that means finished. This is stronger.

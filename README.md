@@ -34,7 +34,7 @@ quiet while you work, playful when you take a break, and asleep when you are.
   titles or typing. Turn it off or erase app time whenever you like.
 - Takes a region **screenshot** to the clipboard: right-click Mochi, use the
   tray, or press `Ctrl+Alt+S`. Nothing is saved to disk.
-- Watches OpenCode, Antigravity / Gemini, Claude and freebuff, shows a small
+- Watches OpenCode, Antigravity, Claude and freebuff, shows a small
   status tag beside Mochi, and alerts you when a run finishes or needs you —
   with a plain note in Settings about the optional exact OpenCode add-on.
 
