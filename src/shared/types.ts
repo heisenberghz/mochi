@@ -335,7 +335,7 @@ export interface MochiApi {
   getAgentHistory(): Promise<AgentSessionRecord[]>;
   setAgentWatch(source: WatchableAgent, enabled: boolean): Promise<OkResult>;
   setAgentNotify(enabled: boolean): Promise<OkResult>;
-  /** Opt in to the exact OpenCode add-on when it is available. */
+  /** Turn on or off the exact OpenCode add-on. On installs the plugin file; off removes it. */
   setAgentExactAlerts(enabled: boolean): Promise<OkResult>;
   /** The Insights tab's numbers, worked out from the saved history. */
   getInsights(): Promise<InsightsView>;

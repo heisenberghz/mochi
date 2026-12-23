@@ -202,8 +202,9 @@ we are at instead of pretending we know.
      and busy. This always works, but it is a guess about "needs you".
   2. **Watch their own files** — OpenCode, Antigravity and Claude each write files while working.
      A growing file means working; quiet after that means finished. This is stronger.
-  3. Optional add-on for OpenCode — still to be wired in step 7, when Mochi has a place to
-     receive its events. Nothing is added to your OpenCode config automatically.
+  3. Optional add-on for OpenCode — built: a small plugin file that writes tiny
+     start, working, waiting and finish notes to a file Mochi owns. It is added or removed
+     only when you flip the Settings switch; your OpenCode config is never edited.
 - [x] Do **not** use OpenCode's private web address. I tried it: it refuses our password.
       Depending on it would break whenever OpenCode updates.
 - [x] Add the current tool state to what Mochi knows, so both windows can see it.
@@ -213,8 +214,8 @@ we are at instead of pretending we know.
 - [ ] Commit message: `feat(agents): detect coding agent activity with tiered confidence`
 
 **Checked on the real PC:** the Windows process list returned 308 processes, found VS Code,
-and read its CPU time. So the process watcher has real data to work with. The optional exact
-OpenCode add-on is not built yet; until step 7, "needs you" stays worded as a guess.
+and read its CPU time. So the process watcher has real data to work with. The exact
+OpenCode add-on was added later, after step 7.
 
 ---
 
@@ -229,8 +230,8 @@ OpenCode add-on is not built yet; until step 7, "needs you" stays worded as a gu
 - [x] On the Den's Home tab: a small card "OpenCode · working · 4m".
       Clicking it takes you to the tool history in Time.
 - [x] In Time: today's tool runs with how long they took and how they ended.
-- [x] In Settings: which tools to watch, whether to alert, and a short note about the
-      optional OpenCode add-on.
+- [x] In Settings: which tools to watch, whether to alert, and the **Exact OpenCode alerts**
+      switch for the optional OpenCode add-on.
 - [x] Design checker 0 problems.
 - [ ] Check the pet tag, the Home card and the Settings switches with your own eyes in
       light, dark and high contrast, then tick this box.
@@ -238,8 +239,9 @@ OpenCode add-on is not built yet; until step 7, "needs you" stays worded as a gu
 - [ ] Commit message: `feat(den): agent status on Home and in Time`
 
 **Two honest notes:** the save file moved to version 7 to store the notification switch;
-older files gain it with the choice set to "on". The exact OpenCode add-on is still not
-available, so the Settings text says so plainly instead of offering a switch that does nothing.
+older files gain it with the choice set to "on". The exact OpenCode add-on now has a real
+Settings switch: turning it on writes one plugin file, turning it off deletes that file, and
+your OpenCode config is never edited. Without the switch on, Mochi still guesses and says so.
 
 ---
 
@@ -389,4 +391,13 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   pet does not stay stuck click-through while the cursor is still on her.
   Checks: typecheck 0, lint 0, 358/358 tests, build ok, detector 0, smoke all
   phases green.
+- **22 December 2026 — Exact OpenCode alerts add-on and truthful finish timing (not committed
+  yet).** Settings now has a real **Exact OpenCode alerts** switch: on writes one plugin file
+  to OpenCode's plugins folder and off deletes only that file; OpenCode writes tiny
+  start/working/waiting/finish notes to Mochi's data folder and Mochi reacts instantly.
+  Guessed OpenCode events are ignored while exact alerts are on; without the add-on a guessed
+  finish waits 2 minutes. The state machine now starts a fresh run after done, never records
+  a finished run twice, and never lets a weaker signal overrule a stronger one. Checks:
+  typecheck 0, lint 0, 385/385 tests, build ok, detector 0, smoke all phases green. Still
+  owed: your eyes on the real app with the switch on.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

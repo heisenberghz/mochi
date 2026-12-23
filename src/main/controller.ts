@@ -75,6 +75,12 @@ import { isRealFullScreen } from './fullscreen-detector';
 import { UsageTracker, windowsUsageProbe } from './usage-tracker';
 import { CaptureSession } from './capture';
 import { AgentMonitor } from './agents/monitor';
+import {
+  AddonWatcher,
+  addonEventsFile,
+  installAddon,
+  removeAddon,
+} from './agents/opencode-addon';
 
 const SETTINGS_KEYS: (keyof Settings)[] = [
   'petName',
@@ -220,6 +226,8 @@ export class MochiController {
   private readonly capture: CaptureSession;
   /** What the watched coding tools are doing, from imperfect local signals. */
   private readonly agentMonitor: AgentMonitor;
+  /** Exact notes from the optional OpenCode add-on, when the user turns it on. */
+  private readonly agentAddon: AddonWatcher;
   private lastAgentState: string | null = null;
   private lastAgentAlertAt = 0;
 
@@ -309,6 +317,10 @@ export class MochiController {
       },
       !smoke,
     );
+    this.agentAddon = new AddonWatcher(
+      addonEventsFile(store.dataFolder),
+      (event) => this.agentMonitor.submit(event),
+    );
     this.welcome = !store.state.hasSeenWelcome;
   }
 
@@ -327,6 +339,14 @@ export class MochiController {
     if (!this.smoke) {
       this.createTray();
       this.applyHotkeys();
+      // Keep the add-on file in step with the user's saved choice. Only the
+      // Settings switch installs or removes it; this repairs a mismatch.
+      if (this.store.state.agents.exactAlerts) {
+        const installed = installAddon(addonEventsFile(this.store.dataFolder));
+        if (!installed.ok) this.agentMonitor.setExactAlerts(false);
+      } else {
+        removeAddon();
+      }
     }
 
     this.petWindow.webContents.once('did-finish-load', () => {
@@ -867,6 +887,7 @@ export class MochiController {
     this.isQuitting = true;
     this.usage.stop();
     this.agentMonitor.stop();
+    this.agentAddon.stop();
     this.capture.stop();
     this.persistNow();
     if (this.behaviorTimer) clearInterval(this.behaviorTimer);
@@ -917,6 +938,7 @@ export class MochiController {
       // expected numbers flaky.
       this.usage.start();
       this.agentMonitor.start();
+      if (this.store.state.agents.exactAlerts) this.agentAddon.start();
     }
     this.behaviorTick();
     this.focusTick();
@@ -2009,7 +2031,27 @@ export class MochiController {
 
     ipcMain.handle('agent:setExactAlerts', (event, value: unknown): OkResult => {
       if (!fromApp(event) || typeof value !== 'boolean') return { ok: false };
-      this.agentMonitor.setExactAlerts(value);
+      if (this.smoke) {
+        // The smoke run must never touch the real OpenCode folder.
+        this.agentMonitor.setExactAlerts(value);
+        this.broadcast();
+        return { ok: true };
+      }
+      const eventsFile = addonEventsFile(this.store.dataFolder);
+      if (value) {
+        const installed = installAddon(eventsFile);
+        if (!installed.ok) return installed;
+        this.agentMonitor.setExactAlerts(true);
+        this.agentAddon.start();
+      } else {
+        this.agentAddon.stop();
+        this.agentMonitor.setExactAlerts(false);
+        const removed = removeAddon();
+        if (!removed.ok) {
+          this.broadcast();
+          return removed;
+        }
+      }
       this.broadcast();
       return { ok: true };
     });

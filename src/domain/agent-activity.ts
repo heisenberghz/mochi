@@ -28,8 +28,23 @@ function better(a: AgentConfidence, b: AgentConfidence): AgentConfidence {
   return CONFIDENCE[b] > CONFIDENCE[a] ? b : a;
 }
 
+function weaker(event: AgentEvent, current: AgentView): boolean {
+  return CONFIDENCE[event.confidence] < CONFIDENCE[current.confidence];
+}
+
 function labelFor(source: AgentSource): string {
   return AGENT_LABELS[source] ?? source;
+}
+
+function freshView(event: AgentEvent): AgentView {
+  return {
+    state: 'starting',
+    source: event.source,
+    label: labelFor(event.source),
+    sinceMs: event.atMs,
+    startedMs: event.atMs,
+    confidence: event.confidence,
+  };
 }
 
 function finishRecord(
@@ -63,51 +78,58 @@ export function applyAgentEvent(
 
   if (current === null) {
     if (event.type !== 'start') return { view: null, finished: null };
-    return {
-      view: {
-        state: 'starting',
-        source: event.source,
-        label: labelFor(event.source),
-        sinceMs: event.atMs,
-        startedMs: event.atMs,
-        confidence: event.confidence,
-      },
-      finished: null,
-    };
-  }
-
-  // One tool at a time in the Den. A new run replaces the old one, and the old
-  // run is recorded honestly as abandoned rather than silently disappearing.
-  if (current.source !== event.source) {
-    if (event.type !== 'start') return none;
-    return {
-      view: {
-        state: 'starting',
-        source: event.source,
-        label: labelFor(event.source),
-        sinceMs: event.atMs,
-        startedMs: event.atMs,
-        confidence: event.confidence,
-      },
-      finished: finishRecord(current, 'abandoned', event.atMs, current.confidence),
-    };
-  }
-
-  if (event.type === 'finish') {
-    if (current.state === 'done') return none;
-    return {
-      view: { ...current, state: 'done', sinceMs: event.atMs, confidence: better(current.confidence, event.confidence) },
-      finished: finishRecord(current, 'done', event.atMs, event.confidence),
-    };
+    return { view: freshView(event), finished: null };
   }
 
   if (event.type === 'gone') {
     // A finished run is cleared without a second record; a run that vanishes
-    // mid-flight is honestly recorded as abandoned.
+    // mid-flight is honestly recorded as abandoned. This holds whatever the
+    // confidence: a program closing is a fact, not a guess.
     if (current.state === 'done') return { view: null, finished: null };
     return {
       view: null,
       finished: finishRecord(current, 'abandoned', event.atMs, current.confidence),
+    };
+  }
+
+  if (event.type === 'start') {
+    if (current.source === event.source) {
+      // A tool that starts working again after it finished is a new run. Late
+      // work or idle events from the same process must not do this.
+      if (current.state !== 'done') return none;
+      return { view: freshView(event), finished: null };
+    }
+    if (current.state === 'done') {
+      // The finished run is already recorded; a new tool starting is not a
+      // second ending for it.
+      return { view: freshView(event), finished: null };
+    }
+    if (weaker(event, current)) return none;
+    // One tool at a time in the Den. A new run replaces the old one, and the
+    // old run is recorded honestly as abandoned rather than silently disappearing.
+    return {
+      view: freshView(event),
+      finished: finishRecord(current, 'abandoned', event.atMs, current.confidence),
+    };
+  }
+
+  if (current.source !== event.source) return none;
+
+  // A weaker signal never overrules a stronger one. A guessed pause cannot
+  // turn a strong run into "needs you", and a guessed finish cannot end an
+  // exact run.
+  if (weaker(event, current)) return none;
+
+  if (event.type === 'finish') {
+    if (current.state === 'done') return none;
+    return {
+      view: {
+        ...current,
+        state: 'done',
+        sinceMs: event.atMs,
+        confidence: better(current.confidence, event.confidence),
+      },
+      finished: finishRecord(current, 'done', event.atMs, event.confidence),
     };
   }
 
@@ -130,7 +152,8 @@ export function applyAgentEvent(
     };
   }
 
-  const settled = event.atMs - current.sinceMs >= minDwellMs;
+  // Exact events come from the tool itself, so they need no settling time.
+  const settled = event.confidence === 'exact' || event.atMs - current.sinceMs >= minDwellMs;
   if (!settled) return none;
 
   if (event.type === 'work') {

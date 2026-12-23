@@ -1994,9 +1994,15 @@ const [highContrast, setHighContrast] = useState(false);
                       checked={snapshot.agentOptions.notify}
                       onChange={(value) => void changeAgentOption('notify', value)}
                     />
+                    <Toggle
+                      label="Exact OpenCode alerts"
+                      description="Adds one small file to OpenCode's plugins folder so Mochi hears the exact moment a run ends or needs you. Turning it off removes that file."
+                      checked={snapshot.agentOptions.exactAlerts}
+                      onChange={(value) => void changeAgentOption('exactAlerts', value)}
+                    />
                     <p className="tip">
-                      Exact OpenCode alerts are not available yet. Until then, a tool that
-                      seems stuck is worded as a guess. Mochi never edits your OpenCode files.
+                      Without the add-on, Mochi guesses from quiet logs and open programs, so
+                      alerts can be late. She never reads your code, prompts or terminal output.
                     </p>
                   </>
                 ) : (

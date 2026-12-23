@@ -111,4 +111,61 @@ describe('applyAgentEvent', () => {
     view = applyAgentEvent(view, event('work', 14_000, 'opencode', 'exact')).view as AgentView;
     expect(view.confidence).toBe('exact');
   });
+
+  it('starts a fresh run when the same tool works again after finishing', () => {
+    const done = applyAgentEvent(start(1000), event('finish', 20_000)).view as AgentView;
+    const next = applyAgentEvent(done, event('start', 30_000));
+
+    expect(next.finished).toBeNull();
+    expect(next.view?.state).toBe('starting');
+    expect(next.view?.startedMs).toBe(30_000);
+  });
+
+  it('does not record a finished run again when another tool starts', () => {
+    const done = applyAgentEvent(start(1000), event('finish', 20_000)).view as AgentView;
+    const next = applyAgentEvent(done, event('start', 30_000, 'claude'));
+
+    expect(next.finished).toBeNull();
+    expect(next.view?.source).toBe('claude');
+    expect(next.view?.state).toBe('starting');
+  });
+
+  it('does not let a guess overrule a strong view', () => {
+    let view = applyAgentEvent(null, event('start', 1000, 'opencode', 'strong')).view as AgentView;
+    view = applyAgentEvent(view, event('work', 7000, 'opencode', 'strong')).view as AgentView;
+
+    const guessedIdle = applyAgentEvent(view, event('idle', 14_000, 'opencode', 'guess'));
+    expect(guessedIdle.view?.state).toBe('working');
+    expect(guessedIdle.view?.confidence).toBe('strong');
+
+    const guessedFinish = applyAgentEvent(view, event('finish', 14_000, 'opencode', 'guess'));
+    expect(guessedFinish.view?.state).toBe('working');
+    expect(guessedFinish.finished).toBeNull();
+  });
+
+  it('does not let a guessed start replace an active strong run', () => {
+    let view = applyAgentEvent(null, event('start', 1000, 'opencode', 'strong')).view as AgentView;
+    view = applyAgentEvent(view, event('work', 7000, 'opencode', 'strong')).view as AgentView;
+
+    const next = applyAgentEvent(view, event('start', 8000, 'claude', 'guess'));
+    expect(next.view?.source).toBe('opencode');
+    expect(next.view?.state).toBe('working');
+    expect(next.finished).toBeNull();
+  });
+
+  it('lets a guessed start replace a finished run', () => {
+    const done = applyAgentEvent(start(1000), event('finish', 20_000)).view as AgentView;
+    const next = applyAgentEvent(done, event('start', 30_000, 'claude', 'guess'));
+
+    expect(next.finished).toBeNull();
+    expect(next.view?.source).toBe('claude');
+    expect(next.view?.confidence).toBe('guess');
+  });
+
+  it('believes an exact work event without waiting', () => {
+    const opened = applyAgentEvent(null, event('start', 1000, 'opencode', 'exact'));
+    const working = applyAgentEvent(opened.view, event('work', 1000, 'opencode', 'exact'));
+
+    expect(working.view?.state).toBe('working');
+  });
 });

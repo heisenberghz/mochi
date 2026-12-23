@@ -71,4 +71,35 @@ describe('AgentMonitor', () => {
     expect(h.monitor.getView()).toBeNull();
     expect(h.seen[h.seen.length - 1]).toBeNull();
   });
+
+  it('ignores guessed OpenCode events while exact alerts are on', () => {
+    const h = harness();
+    h.monitor.setExactAlerts(true);
+    h.monitor.submit({ type: 'start', source: 'opencode', atMs: 1000, confidence: 'guess' });
+    h.monitor.submit({ type: 'finish', source: 'opencode', atMs: 9000, confidence: 'strong' });
+
+    expect(h.monitor.getView()).toBeNull();
+    expect(h.sessions()).toHaveLength(0);
+  });
+
+  it('accepts exact OpenCode events while exact alerts are on', () => {
+    const h = harness();
+    h.monitor.setExactAlerts(true);
+    h.monitor.submit({ type: 'start', source: 'opencode', atMs: 1000, confidence: 'exact' });
+    h.monitor.submit({ type: 'finish', source: 'opencode', atMs: 9000, confidence: 'exact' });
+
+    expect(h.monitor.getView()?.state).toBe('done');
+    expect(h.monitor.getView()?.confidence).toBe('exact');
+    expect(h.sessions()).toHaveLength(1);
+  });
+
+  it('drops a guessed OpenCode view when exact alerts are turned on', () => {
+    const h = harness();
+    h.monitor.submit({ type: 'start', source: 'opencode', atMs: 1000, confidence: 'strong' });
+    expect(h.monitor.getView()?.source).toBe('opencode');
+
+    h.monitor.setExactAlerts(true);
+    expect(h.monitor.getView()).toBeNull();
+    expect(h.seen[h.seen.length - 1]).toBeNull();
+  });
 });

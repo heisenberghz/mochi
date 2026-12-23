@@ -36,7 +36,8 @@ quiet while you work, playful when you take a break, and asleep when you are.
   tray, or press `Ctrl+Alt+S`. Nothing is saved to disk.
 - Watches OpenCode, Antigravity, Claude and freebuff, shows a small
   status tag beside Mochi, and alerts you when a run finishes or needs you —
-  with a plain note in Settings about the optional exact OpenCode add-on.
+  with a switch for the optional exact OpenCode add-on that makes those alerts
+  instant and truthful.
 
 ## Running it
 

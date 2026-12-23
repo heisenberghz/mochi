@@ -5,7 +5,10 @@ import type { WatchableAgent } from '../../shared/types';
 import { makeEvent, type AgentWatcher } from './types';
 
 const HOME = homedir();
-const QUIET_FINISH_MS = 10_000;
+// OpenCode can think silently for minutes, so a guessed finish waits much
+// longer than a quick tool pause. With the exact add-on on, this never fires
+// because guessed OpenCode events are ignored.
+const QUIET_FINISH_MS = 120_000;
 
 const ROOTS: Record<WatchableAgent, readonly string[]> = {
   opencode: [join(HOME, '.local', 'share', 'opencode', 'log', 'opencode.log')],

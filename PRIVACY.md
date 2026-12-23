@@ -23,6 +23,12 @@ Mochi keeps her memory in one file on this PC, called `state.json`. It holds:
   (finished, stopped, or abandoned), and how sure Mochi was. To notice a tool working, she
   checks whether its program is running and busy, and when the tool's own log or history
   files were last changed. She never reads what is inside those files.
+- **The optional OpenCode add-on:** when you turn on **Exact OpenCode alerts** in Settings,
+  Mochi writes one small file, `mochi-alerts.js`, into OpenCode's own plugins folder. OpenCode
+  then writes a short note to `opencode-alerts.jsonl` in Mochi's data folder when a run
+  starts, keeps working, waits for you, or ends. Those notes hold only the event name and
+  time — never code, prompts, or terminal output. Turning the switch off deletes Mochi's
+  plugin file. Mochi never edits your OpenCode config files.
 
 Screenshots are different. A screenshot goes onto the Windows clipboard so you can paste it.
 Mochi does not save it as a file and keeps no copy. She never reads your clipboard.
@@ -54,9 +60,14 @@ at most 90 days of app time; older days are dropped automatically.
 - **Erase tool-run history on its own:** there is no separate erase button for it yet.
   Switching a tool off in Settings stops new runs for that tool being watched; past runs
   stay until you reset everything.
+- **Erase the OpenCode add-on:** turn off **Exact OpenCode alerts** in Settings → Coding
+  tools. Mochi deletes its plugin file from OpenCode's plugins folder and stops listening.
+  You can also delete `mochi-alerts.js` from `~/.config/opencode/plugins` yourself.
 - **Erase the file yourself:** Settings → Data & privacy → **Open data folder** shows where
   `state.json` lives. Close Mochi and delete or move that file if you want it gone from
-  outside the app. Mochi starts with a fresh file next time.
+  outside the app. Mochi starts with a fresh file next time. The add-on's notes file,
+  `opencode-alerts.jsonl`, sits in the same folder and is emptied every time Mochi starts;
+  deleting it is harmless.
 - **Backups:** **Save a backup…** writes a copy wherever you choose. That copy is yours and
   stays where you put it; delete it yourself if you do not want it.
 - **Screenshots:** these leave no file behind in Mochi. If you pasted one somewhere, delete

@@ -291,12 +291,13 @@ personality — and where you polish it.*
       reports one ending per run. Two watchers feed it: the process watcher (running program
       plus processor activity, which always works but only guesses "needs you") and the
       file watcher (when the tools' own log or history files last changed — timestamps only,
-      never contents). The optional exact OpenCode add-on is not built.
+      never contents). The optional exact OpenCode add-on is installed or removed only when
+      you flip its Settings switch.
 - [x] **Mochi reacts** — busy, wave and celebrate use her existing poses; a small status tag
       sits beside her. Alerts fire only when you are in another app, once per event, respect
       quiet hours, and use the soft chime when sound is on. The Den's Home tab has a status
-      card, the Time tab lists today's runs, and Settings has watch and alert switches plus a
-      plain note that the exact OpenCode add-on is not available yet.
+      card, the Time tab lists today's runs, and Settings has watch, alert and exact-alert
+      switches.
 - [ ] **Still needs your eyes** — light, dark and high contrast for the pet tag, Home card,
       Time tab and Settings switches; screenshots at 100%, 125% and 150% scaling and with two
       monitors; and the final walk-through with quiet hours on.
@@ -343,6 +344,39 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 ## 7. Status log
 
 *Newest first. I add an entry after each piece of work.*
+
+### 2026-12-22 — Exact OpenCode alerts and truthful finish timing
+
+Mochi no longer says "finished" early or late when the optional OpenCode add-on is on, and
+the guess-based fallback stops contradicting stronger evidence.
+
+- **OpenCode add-on:** the Settings Coding tools card now has an **Exact OpenCode alerts**
+  switch. Turning it on writes one small plugin file, `mochi-alerts.js`, into OpenCode's
+  plugins folder; turning it off deletes only that file. Mochi never edits OpenCode's config.
+  While on, OpenCode writes tiny event notes (start, working, waiting for a permission or
+  question, finished) to `opencode-alerts.jsonl` in Mochi's data folder. The notes hold only
+  the event name and time — never code, prompts or terminal output.
+- **Instant, exact status:** Mochi reads that file as soon as it changes, so "OpenCode
+  finished." appears the moment a turn really ends and "OpenCode needs you." appears only
+  for a real permission or question prompt. While exact alerts are on, guessed OpenCode
+  events from the process and file watchers are ignored, and turning the switch on drops any
+  guessed OpenCode view.
+- **State-machine fixes (help even with the add-on off):** a tool that works again after
+  finishing starts a fresh run; a finished run is not recorded twice when another tool
+  starts; a weaker signal can no longer overrule a stronger one; and a guessed start cannot
+  replace an active strong run. Exact events skip the settle delay.
+- **Fallback timing:** without the add-on, a guessed OpenCode finish now waits 2 minutes of
+  quiet instead of 10 seconds, because OpenCode can think silently for minutes. The add-on is
+  what makes finish instant.
+- **Tests:** 20 new tests cover the fresh-run and confidence rules, the add-on installer and
+  remover, note parsing, partial lines, stale notes, truncation, and exact-alert filtering in
+  the monitor.
+- **Honest gaps:** exact alerts apply only to OpenCode and only when you flip the switch on;
+  Antigravity, Claude and freebuff are still guesses. The generated plugin installs and
+  removes cleanly and was checked against OpenCode's plugin API, but a full live turn-end
+  alert still needs your own eyes in the rebuilt app.
+- **Checks:** typecheck 0, lint 0, 385/385 tests, build ok, design detector 0 findings,
+  smoke all phases green.
 
 ### 2026-12-22 — Antigravity no longer alerts when only the Gemini app is open
 

@@ -84,6 +84,16 @@ export class AgentMonitor {
     const agents = this.store.state.agents;
     this.store.setAgents({ ...agents, exactAlerts: enabled });
     this.store.flush();
+    // A guessed OpenCode view must not linger once exact alerts take over.
+    if (
+      enabled &&
+      this.view &&
+      this.view.source === 'opencode' &&
+      this.view.confidence !== 'exact'
+    ) {
+      this.view = null;
+      this.onChange(null);
+    }
   }
 
   /** An exact source (such as the optional OpenCode add-on) can speak here. */
@@ -101,6 +111,15 @@ export class AgentMonitor {
   }
 
   private apply(event: AgentEvent): void {
+    // While the add-on is on, exact OpenCode events are the only OpenCode
+    // voice. Guesses would flicker or contradict them.
+    if (
+      this.store.state.agents.exactAlerts &&
+      event.source === 'opencode' &&
+      event.confidence !== 'exact'
+    ) {
+      return;
+    }
     const result = applyAgentEvent(this.view, event);
     const changed = result.view !== this.view;
     this.view = result.view;
