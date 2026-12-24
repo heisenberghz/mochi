@@ -4,7 +4,7 @@
 > original product specification. This file is the one we actually build from, and it gets
 > updated after every piece of work so you can always see where we are.
 >
-> **Last updated:** 2026-12-20 · **Repo:** `D:\pet` · **Branch:** `main`
+> **Last updated:** 2026-12-23 · **Repo:** `D:\pet` · **Branch:** `main`
 
 ---
 
@@ -344,6 +344,33 @@ I verify with the 138 unit tests and the two-phase smoke harness before asking y
 ## 7. Status log
 
 *Newest first. I add an entry after each piece of work.*
+
+### 2026-12-23 — "OpenCode finished." now appears when a turn really ends
+
+With the Exact OpenCode alerts switch on, Mochi showed "OpenCode · working" even after
+OpenCode had finished. The add-on was listening for events OpenCode never sends at the end
+of a turn.
+
+- **What OpenCode really sends:** a quick diagnostic probe of OpenCode v2.1.4 showed that a
+  turn starts with `session.execution.started`, runs steps, ends its last step with
+  `session.step.ended` (finish `stop`), and then sends `session.execution.succeeded`
+  (or `failed` / `interrupted`). It never sends `session.idle` or a `session.status` change
+  when a turn is done, which is what the add-on had waited for.
+- **Add-on fix:** the plugin now starts or continues work on `session.execution.started` and
+  `session.step.started`, and writes the finish note on `session.execution.succeeded`,
+  `failed` or `interrupted`, with a final `session.step.ended` whose finish is `stop` as a
+  backup. The old idle, status and error events stay as fallbacks, and the finish note is
+  written only once per run.
+- **Installed copy refreshed:** Mochi's startup sync writes the new plugin into OpenCode's
+  plugins folder, and the updated file was installed directly this time; OpenCode reloaded
+  it on its own. The rebuilt app is ready for the switch to stay on.
+- **Tests:** add-on source assertions now require the real execution event names and the
+  `stop` fallback.
+- **Honest gaps:** exact alerts still cover OpenCode only and only while the switch is on;
+  Antigravity, Claude and freebuff are still guesses. A real turn seen with your own eyes in
+  the app is still owed.
+- **Checks:** typecheck 0, lint 0, 385/385 tests, build ok, design detector 0 findings,
+  smoke all phases green.
 
 ### 2026-12-22 — Exact OpenCode alerts and truthful finish timing
 

@@ -85,6 +85,7 @@ export default Plugin.define({
   async setup(ctx) {
     const busy = new Set();
     const waiting = new Set();
+    let idleNoted = false;
 
     const idOf = (properties) =>
       properties && typeof properties.sessionID === 'string' ? properties.sessionID : null;
@@ -94,6 +95,7 @@ export default Plugin.define({
       const fresh = !busy.has(id);
       const resumed = waiting.delete(id);
       busy.add(id);
+      idleNoted = false;
       if (fresh) note('start');
       if (fresh || resumed) note('work');
     };
@@ -103,7 +105,10 @@ export default Plugin.define({
         busy.delete(id);
         waiting.delete(id);
       }
-      if (busy.size === 0) note('finish');
+      if (busy.size === 0 && !idleNoted) {
+        idleNoted = true;
+        note('finish');
+      }
     };
 
     const controller = new AbortController();
@@ -112,21 +117,31 @@ export default Plugin.define({
         for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
           const properties = event.properties ?? event.data ?? {};
           const id = idOf(properties);
-          if (event.type === 'session.step.started') {
+          const type = event.type;
+          if (type === 'session.execution.started' || type === 'session.step.started') {
             begin(id);
-          } else if (event.type === 'session.status') {
+          } else if (
+            type === 'session.execution.succeeded' ||
+            type === 'session.execution.failed' ||
+            type === 'session.execution.interrupted'
+          ) {
+            end(id);
+          } else if (type === 'session.step.ended') {
+            const finish = properties.finish ?? properties.rawFinish;
+            if (finish === 'stop') end(id);
+          } else if (type === 'session.status') {
             const kind = properties.status && properties.status.type;
             if (kind === 'busy' || kind === 'retry') begin(id);
             else if (kind === 'idle') end(id);
-          } else if (event.type === 'permission.asked' || event.type === 'question.asked') {
+          } else if (type === 'permission.asked' || type === 'question.asked') {
             if (id) waiting.add(id);
             note('attention');
-          } else if (event.type === 'permission.replied' || event.type === 'question.replied') {
+          } else if (type === 'permission.replied' || type === 'question.replied') {
             if (id) {
               waiting.delete(id);
               if (busy.has(id)) note('work');
             }
-          } else if (event.type === 'session.idle' || event.type === 'session.error') {
+          } else if (type === 'session.idle' || type === 'session.error') {
             end(id);
           }
         }

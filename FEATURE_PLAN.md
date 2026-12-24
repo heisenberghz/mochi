@@ -400,4 +400,12 @@ because we are adding new questions the Den can ask. Nothing old is removed.
   a finished run twice, and never lets a weaker signal overrule a stronger one. Checks:
   typecheck 0, lint 0, 385/385 tests, build ok, detector 0, smoke all phases green. Still
   owed: your eyes on the real app with the switch on.
+- **23 December 2026 — OpenCode finish note fixed (not committed yet).** A probe of OpenCode
+  v2.1.4 showed a turn ends with `session.step.ended` (finish `stop`) and
+  `session.execution.succeeded`, never `session.idle` or `session.status`. The add-on now
+  listens for the real execution events, with the final `stop` step and the old idle/status
+  events as fallbacks, and writes one finish note per turn. The installed plugin was
+  refreshed and OpenCode loaded it. Checks: typecheck 0, lint 0, 385/385 tests, build ok,
+  detector 0, smoke all phases green. Still owed: your eyes on the real app with the switch
+  on.
 - _Write one line here each time you finish a step: date, step number, commit name, checks result._

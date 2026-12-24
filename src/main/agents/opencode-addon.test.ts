@@ -63,7 +63,11 @@ describe('add-on install and removal', () => {
     expect(text.startsWith(ADDON_MARKER)).toBe(true);
     expect(text).toContain(JSON.stringify(events));
     expect(text).toContain("import { Plugin } from '@opencode/plugin'");
-    expect(text).toContain('session.step.started');
+    expect(text).toContain('session.execution.started');
+    expect(text).toContain('session.execution.succeeded');
+    expect(text).toContain('session.execution.failed');
+    expect(text).toContain('session.execution.interrupted');
+    expect(text).toContain("finish === 'stop'");
     expect(text).toContain('session.idle');
 
     expect(removeAddon(folder)).toEqual({ ok: true });
