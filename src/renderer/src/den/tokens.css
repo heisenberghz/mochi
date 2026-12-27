@@ -1,0 +1,219 @@
+/* Self-hosted faces: Array (display, stitched pixel) and Switzer (body). */
+@font-face {
+  font-family: "Array";
+  src: url("./fonts/array-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  font-synthesis: none;
+}
+
+@font-face {
+  font-family: "Switzer";
+  src: url("./fonts/switzer-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  font-synthesis: none;
+}
+
+@font-face {
+  font-family: "Switzer";
+  src: url("./fonts/switzer-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  font-synthesis: none;
+}
+
+:root {
+  /* Rhythm and type: one fixed app scale, 4px steps. */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-md2: 20px;
+  --space-lg: 24px;
+  --space-lg2: 32px;
+  --space-xl: 40px;
+  --space-xl2: 48px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.75rem;
+  --text-display-s: 2.25rem;
+  --text-display: 2.5rem;
+  --text-stat: clamp(1.25rem, 0.9rem + 0.45vw, 1.5rem);
+  --text-timer: 4.5rem;
+  --text-timer-l: 5.75rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 350;
+  --z-tooltip: 600;
+
+  /* Faces */
+  --font-display: "Array", "Switzer", ui-sans-serif, sans-serif;
+  --font-body: "Switzer", "Segoe UI", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+
+  /* Rice-celadon paper, pine ink, pickled-plum signal, yuzu warmth. */
+  --color-paper: oklch(94.5% 0.024 140);
+  --color-paper-2: oklch(89% 0.034 142);
+  --color-paper-3: oklch(81% 0.042 145);
+  --color-ink: oklch(21% 0.032 165);
+  --color-ink-2: oklch(31% 0.03 165);
+  --color-muted: oklch(44% 0.03 160);
+  --color-rule: oklch(75% 0.038 150);
+  --color-scrim: oklch(15% 0.03 165 / 0.58);
+
+  --color-pine: oklch(25% 0.045 165);
+  --color-pine-2: oklch(31% 0.048 165);
+  --color-pine-rule: oklch(42% 0.04 165);
+  --color-panel-ink: oklch(95% 0.025 140);
+  --color-panel-muted: oklch(78% 0.035 150);
+
+  --color-accent: oklch(50% 0.19 352);
+  --color-accent-hover: oklch(45% 0.19 352);
+  --color-accent-ink: oklch(97% 0.018 100);
+  --color-accent-soft: oklch(91% 0.045 352);
+  --color-accent-soft-hover: oklch(87% 0.06 352);
+  --color-accent-deep: oklch(40% 0.16 352);
+  --color-focus: oklch(55% 0.21 352);
+
+  --color-yuzu: oklch(88% 0.145 100);
+  --color-yuzu-ink: oklch(24% 0.04 140);
+
+  --color-error: oklch(48% 0.19 25);
+  --color-error-ink: oklch(97% 0.018 100);
+  --color-error-soft: oklch(92% 0.04 25);
+
+  --radius-panel: 0px;
+  --radius-control: 2px;
+  --shadow-card: 4px 4px 0 var(--color-ink);
+  --shadow-lift: 6px 6px 0 var(--color-ink);
+  --shadow-flat: 2px 2px 0 var(--color-ink);
+
+  /* Role aliases: resolved per theme on the Den root. */
+  --btn-soft-bg: var(--color-accent-soft);
+  --btn-soft-bg-hover: var(--color-accent-soft-hover);
+  --btn-soft-ink: var(--color-accent-deep);
+  --btn-danger-bg: var(--color-error);
+  --btn-danger-ink: var(--color-error-ink);
+  --toast-mark: var(--color-yuzu);
+  --field-bg: var(--color-paper);
+  --field-ink: var(--color-ink);
+}
+
+/* Dark room: same three colours, inverted lightness. */
+@media (prefers-color-scheme: dark) {
+  .den-root:not(.high-contrast) {
+    --color-paper: oklch(19.5% 0.025 168);
+    --color-paper-2: oklch(24% 0.03 168);
+    --color-paper-3: oklch(30% 0.035 166);
+    --color-ink: oklch(94% 0.022 140);
+    --color-ink-2: oklch(84% 0.025 145);
+    --color-muted: oklch(73% 0.03 150);
+    --color-rule: oklch(37% 0.035 160);
+    --color-scrim: oklch(6% 0.02 165 / 0.68);
+
+    --color-pine: oklch(29% 0.052 164);
+    --color-pine-2: oklch(35% 0.055 164);
+    --color-pine-rule: oklch(45% 0.045 164);
+    --color-panel-ink: oklch(95% 0.025 140);
+    --color-panel-muted: oklch(80% 0.03 150);
+
+    --color-accent: oklch(66% 0.19 352);
+    --color-accent-hover: oklch(72% 0.17 352);
+    --color-accent-ink: oklch(18% 0.04 350);
+    --color-accent-soft: oklch(32% 0.08 352);
+    --color-accent-soft-hover: oklch(37% 0.09 352);
+    --color-accent-deep: oklch(88% 0.07 352);
+    --color-focus: oklch(70% 0.19 352);
+
+    --color-yuzu: oklch(88% 0.145 100);
+    --color-yuzu-ink: oklch(24% 0.04 140);
+
+    --color-error: oklch(66% 0.19 25);
+    --color-error-ink: oklch(18% 0.04 25);
+    --color-error-soft: oklch(32% 0.07 25);
+
+    --shadow-card: 4px 4px 0 oklch(8% 0.02 165);
+    --shadow-lift: 6px 6px 0 oklch(8% 0.02 165);
+    --shadow-flat: 2px 2px 0 oklch(8% 0.02 165);
+
+    --btn-soft-bg: var(--color-accent-soft);
+    --btn-soft-bg-hover: var(--color-accent-soft-hover);
+    --btn-soft-ink: var(--color-accent-deep);
+    --btn-danger-bg: var(--color-error);
+    --btn-danger-ink: var(--color-error-ink);
+    --toast-mark: var(--color-accent-soft);
+    --field-bg: var(--color-paper);
+    --field-ink: var(--color-ink);
+  }
+}
+
+/* High contrast: hard pine room, rice text, yuzu signal. */
+.den-root.high-contrast {
+  --color-paper: oklch(9% 0.01 165);
+  --color-paper-2: oklch(14% 0.012 165);
+  --color-paper-3: oklch(21% 0.014 165);
+  --color-ink: oklch(98% 0.006 140);
+  --color-ink-2: oklch(92% 0.008 145);
+  --color-muted: oklch(86% 0.01 150);
+  --color-rule: oklch(74% 0.012 155);
+  --color-scrim: oklch(4% 0.008 165 / 0.82);
+
+  --color-pine: oklch(17% 0.03 165);
+  --color-pine-2: oklch(24% 0.035 165);
+  --color-pine-rule: oklch(80% 0.02 155);
+  --color-panel-ink: oklch(98% 0.006 140);
+  --color-panel-muted: oklch(90% 0.01 150);
+
+  --color-accent: oklch(88% 0.2 98);
+  --color-accent-hover: oklch(94% 0.16 98);
+  --color-accent-ink: oklch(9% 0.01 165);
+  --color-accent-soft: oklch(26% 0.06 98);
+  --color-accent-soft-hover: oklch(32% 0.08 98);
+  --color-accent-deep: oklch(95% 0.13 98);
+  --color-focus: oklch(90% 0.12 98);
+
+  --color-yuzu: oklch(90% 0.18 100);
+  --color-yuzu-ink: oklch(9% 0.01 165);
+
+  --color-error: oklch(72% 0.2 25);
+  --color-error-ink: oklch(8% 0.01 25);
+  --color-error-soft: oklch(26% 0.07 25);
+
+  --shadow-card: 4px 4px 0 oklch(84% 0.02 150);
+  --shadow-lift: 6px 6px 0 oklch(84% 0.02 150);
+  --shadow-flat: 2px 2px 0 oklch(84% 0.02 150);
+
+  --btn-soft-bg: var(--color-accent-soft);
+  --btn-soft-bg-hover: var(--color-accent-soft-hover);
+  --btn-soft-ink: var(--color-accent-deep);
+  --btn-danger-bg: var(--color-error);
+  --btn-danger-ink: var(--color-error-ink);
+  --toast-mark: var(--color-paper);
+  --field-bg: var(--color-paper);
+  --field-ink: var(--color-ink);
+}

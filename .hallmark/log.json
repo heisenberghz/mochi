@@ -1,0 +1,21 @@
+[
+ {
+  "axes": "light/pixel/chromatic-pink",
+  "theme": "custom",
+  "shape": "app screen",
+  "sections": "Home, Focus, Time, Insights, Looks, Settings, reset dialog, toast",
+  "depth": "full",
+  "after": ".hallmark/shots + .hallmark/after",
+  "before": ".hallmark/before.json",
+  "waived": "none",
+  "prompt": "go ahead, redesign the Den; i dont want it to feel genric i want it to be unique and fucking out of world",
+  "signature": "the pine Focus slab: oversized Array timer readout over a stitched yuzu progress rail with square round pips",
+  "genre": "editorial",
+  "scope": "app",
+  "mode": "redesign",
+  "dropped": "none",
+  "idea": "Mochi's Quiet Almanac — a stitched-pixel pocket ledger: rice-celadon paper, deep pine Focus slab, pickled-plum signal, yuzu warmth, Array display over Switzer body, notched corners",
+  "changed": "full-depth restyle of all six Den screens; copy-gate punctuation; semantic card classes; ringStyle emits --progress",
+  "date": "2026-12-26"
+ }
+]

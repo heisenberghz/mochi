@@ -1,0 +1,21 @@
+{
+  "scanned": "2026-12-27",
+  "findings": {
+    "fonts": "Segoe UI with system-ui fallback (src/renderer/src/styles.css:18)",
+    "palette": "CSS custom properties on .den-root for light, dark and high-contrast themes (src/renderer/src/den/den.css:1, 1191, 1592)",
+    "motion": "plain CSS transitions and keyframes, no motion library (src/renderer/src/den/den.css:351, 514)",
+    "spacing": "ad-hoc px; 18px grid gap and 18px 20px 20px card padding (src/renderer/src/den/den.css:282, 391)",
+    "framework": "Electron 44 + React 19 + TypeScript via electron-vite (package.json:10-13, 21-25)",
+    "product": "Mochi Den window: fixed 980x700 desktop window with Home, Focus, Time, Insights, Looks and Settings screens"
+  },
+  "preserve": [
+    "content and wiring of the Den screens",
+    "routes/tabs, controls, ids and test hooks",
+    "Mochi pet art and character"
+  ],
+  "introduce": [
+    "fresh design system and tokens",
+    "Hallmark stamp and gates",
+    "app-screen composition and state discipline"
+  ]
+}

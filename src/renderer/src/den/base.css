@@ -1,0 +1,103 @@
+/* Base decisions the Floor already made, scoped to the Den window. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  scrollbar-color: var(--color-muted) var(--color-paper);
+}
+
+.den-root {
+  color: var(--color-ink);
+  caret-color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.den-root ::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.den-root :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.den-root h1,
+.den-root h2,
+.den-root h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.den-root p {
+  margin: 0;
+}
+
+.den-root button,
+.den-root input,
+.den-root select {
+  font: inherit;
+}
+
+.den-root svg {
+  display: block;
+}
+
+.den-root [hidden] {
+  display: none !important;
+}
+
+.den-root .num,
+.den-root .stat-value,
+.den-root .ring-time,
+.den-root .meter-value,
+.den-root .number-input,
+.den-root .app-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.den-root .sr-only {
+  position: absolute;
+  width: 1px;
+  max-width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A table cannot be shrunk to 1px, so keep its clipped box out of page overflow. */
+.den-root table.sr-only {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .den-root *,
+  .den-root *::before,
+  .den-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

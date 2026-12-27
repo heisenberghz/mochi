@@ -235,9 +235,9 @@ function FocusConfigEditor({ config, onSaved }: FocusConfigEditorProps) {
   );
 
   return (
-    <Card>
+    <Card className="card-config">
       <div className="card-head">
-        <h2 className="eyebrow">Session lengths</h2>
+        <h2 className="card-title">Session lengths</h2>
       </div>
 
       <div className="field-grid">
@@ -793,7 +793,7 @@ const [highContrast, setHighContrast] = useState(false);
       ? 0
       : Math.min(1, Math.max(0, 1 - focus.remainingMs / totalMs));
   const ringStyle = {
-    background: `conic-gradient(var(--accent) ${progress * 360}deg, var(--line) 0deg)`,
+    '--progress': `${Math.round(progress * 100)}%`,
   } as CSSProperties;
   const isWorking = focus.phase === 'work';
   const timeRange =
@@ -889,7 +889,7 @@ const [highContrast, setHighContrast] = useState(false);
                 title={`XP is what ${settings.petName} earns for every finished block.`}
               >
                 {pet.xp} XP
-                <span className="sr-only"> — earned for every finished block</span>
+                <span className="sr-only"> (earned for every finished block)</span>
               </span>
             </div>
           ) : null}
@@ -921,8 +921,8 @@ const [highContrast, setHighContrast] = useState(false);
         ) : null}
 
         {!connected ? (
-          <div className="banner" role="note">
-            Preview mode. Mochi isn't running, so the controls are asleep.
+          <div className="banner banner-preview" role="note">
+            Preview mode. Mochi isn’t running, so the controls are asleep.
           </div>
         ) : null}
 
@@ -930,7 +930,7 @@ const [highContrast, setHighContrast] = useState(false);
           <div className="grid-home">
             <Card className="focus-card">
               <div className="card-head">
-                <h2 className="eyebrow">Current session</h2>
+                <h2 className="card-title">Current session</h2>
                 <span className={`phase-tag${isWorking ? ' is-work' : ''}`}>{phase}</span>
               </div>
 
@@ -1018,9 +1018,9 @@ const [highContrast, setHighContrast] = useState(false);
 
             <div className="stack">
               {snapshot.agent ? (
-                <Card>
+                <Card className="card-agent">
                   <div className="card-head">
-                    <h2 className="eyebrow">Coding tool</h2>
+                    <h2 className="card-title">Coding tool</h2>
                     <span className="pill">
                       {AGENT_STATE_LABEL[snapshot.agent.state] ?? snapshot.agent.state}
                     </span>
@@ -1045,9 +1045,9 @@ const [highContrast, setHighContrast] = useState(false);
                 </Card>
               ) : null}
 
-              <Card>
+              <Card className="card-today">
                 <div className="card-head">
-                  <h2 className="eyebrow">Today</h2>
+                  <h2 className="card-title">Today</h2>
                 </div>
                 <div className="stat-row">
                   <div className="stat">
@@ -1072,9 +1072,9 @@ const [highContrast, setHighContrast] = useState(false);
                 <Meter label="Mood" value={pet.mood} />
               </Card>
 
-              <Card>
+              <Card className="card-tip">
                 <div className="card-head">
-                  <h2 className="eyebrow">A gentle tip</h2>
+                  <h2 className="card-title">A gentle tip</h2>
                 </div>
                 <p className="tip">
                   Put the window over a quiet corner of the screen. {settings.petName} walks
@@ -1158,7 +1158,7 @@ const [highContrast, setHighContrast] = useState(false);
 
                   {focus.status === 'paused' ? (
                     <p className="focus-note">
-                      Paused — {PAUSE_REASON[focus.pauseReason ?? 'user']}.
+                      Paused: {PAUSE_REASON[focus.pauseReason ?? 'user']}.
                     </p>
                   ) : null}
                 </div>
@@ -1166,9 +1166,9 @@ const [highContrast, setHighContrast] = useState(false);
             </Card>
 
             <div className="stack">
-              <Card>
+              <Card className="card-session">
                 <div className="card-head">
-                  <h2 className="eyebrow">This session</h2>
+                  <h2 className="card-title">This session</h2>
                 </div>
                 <ul className="checklist">
                   <li>
@@ -1192,15 +1192,15 @@ const [highContrast, setHighContrast] = useState(false);
                   </li>
                 </ul>
                 <p className="tip">
-                  A block is one stretch of focus — the timer, start to end. A round is one
+                  A block is one stretch of focus: the timer, start to end. A round is one
                   block plus its short break. Breaks start on their own. Work does not, so
                   you can step away without coming back to a running timer.
                 </p>
               </Card>
 
-              <Card>
+              <Card className="card-xp">
                 <div className="card-head">
-                  <h2 className="eyebrow">XP</h2>
+                  <h2 className="card-title">XP</h2>
                 </div>
                 <p className="tip">
                   Each finished block earns at least {Math.round(focus.config.workMin)} XP, plus
@@ -1221,12 +1221,12 @@ const [highContrast, setHighContrast] = useState(false);
         {tab === 'time' ? (
           <div className="grid-time">
             {wellbeingFailed ? (
-              <Card>
+              <Card className="card-time card-time-error">
                 <div className="card-head">
-                  <h2 className="eyebrow">Time</h2>
+                  <h2 className="card-title">Time</h2>
                 </div>
                 <p className="tip" role="status" aria-live="polite">
-                  App time could not be read just now. Nothing is missing — your data is safe.
+                  App time could not be read just now. Nothing is missing. Your data is safe.
                 </p>
                 <button
                   type="button"
@@ -1237,9 +1237,9 @@ const [highContrast, setHighContrast] = useState(false);
                 </button>
               </Card>
             ) : wellbeing === null ? (
-              <Card>
+              <Card className="card-time card-time-loading">
                 <div className="card-head">
-                  <h2 className="eyebrow">Time</h2>
+                  <h2 className="card-title">Time</h2>
                 </div>
                 <p className="tip" role="status" aria-live="polite">
                   Reading your day…
@@ -1247,9 +1247,9 @@ const [highContrast, setHighContrast] = useState(false);
               </Card>
             ) : (
               <>
-                <Card>
+                <Card className="card-time-today">
                   <div className="card-head">
-                    <h2 className="eyebrow">Today</h2>
+                    <h2 className="card-title">Today</h2>
                     <span className={`pill${wellbeing.enabled ? '' : ' pill-muted'}`}>
                       {wellbeing.enabled ? 'Tracking on' : 'Tracking off'}
                     </span>
@@ -1278,7 +1278,7 @@ const [highContrast, setHighContrast] = useState(false);
                       : `${formatMinutes(Math.abs(wellbeing.deltaMs))} ${
                           wellbeing.deltaMs > 0 ? 'more' : 'less'
                         } than yesterday.`}{' '}
-                    Mochi counts which app is in front — never window titles or typing.
+                    Mochi counts which app is in front, never window titles or typing.
                   </p>
                   {connected ? (
                     <div className="button-row">
@@ -1295,9 +1295,9 @@ const [highContrast, setHighContrast] = useState(false);
 
                 {timeRange ? (
                   <>
-                    <Card>
+                    <Card className="card-screen-time">
                       <div className="card-head">
-                        <h2 className="eyebrow">Screen time</h2>
+                        <h2 className="card-title">Screen time</h2>
                         <div className="range-toggle" role="group" aria-label="Range">
                           <button
                             type="button"
@@ -1358,9 +1358,9 @@ const [highContrast, setHighContrast] = useState(false);
                       </p>
                     </Card>
 
-                    <Card>
+                    <Card className="card-where">
                       <div className="card-head">
-                        <h2 className="eyebrow">Where it went</h2>
+                        <h2 className="card-title">Where it went</h2>
                       </div>
                       {timeRange.topApps.length > 0 ? (
                         <ul className="app-list">
@@ -1391,9 +1391,9 @@ const [highContrast, setHighContrast] = useState(false);
                       )}
                     </Card>
 
-                    <Card>
+                    <Card className="card-hours">
                       <div className="card-head">
-                        <h2 className="eyebrow">Your hours</h2>
+                        <h2 className="card-title">Your hours</h2>
                       </div>
                       <div
                         className="hour-strip"
@@ -1442,9 +1442,9 @@ const [highContrast, setHighContrast] = useState(false);
                     </Card>
                   </>
                 ) : (
-                  <Card>
+                  <Card className="card-time card-time-empty">
                     <div className="card-head">
-                      <h2 className="eyebrow">Time</h2>
+                      <h2 className="card-title">Time</h2>
                     </div>
                     <p className="tip">
                       Nothing recorded yet. While Mochi is running she notices which app is in
@@ -1453,9 +1453,9 @@ const [highContrast, setHighContrast] = useState(false);
                   </Card>
                 )}
 
-                <Card>
+                <Card className="card-tool-runs">
                   <div className="card-head">
-                    <h2 className="eyebrow">Tool runs</h2>
+                    <h2 className="card-title">Tool runs</h2>
                   </div>
                   {agentHistory.length > 0 ? (
                     <ul className="session-list">
@@ -1488,9 +1488,9 @@ const [highContrast, setHighContrast] = useState(false);
                   )}
                 </Card>
 
-                <Card>
+                <Card className="card-privacy">
                   <div className="card-head">
-                    <h2 className="eyebrow">Privacy</h2>
+                    <h2 className="card-title">Privacy</h2>
                   </div>
                   {connected ? (
                     <Toggle
@@ -1529,9 +1529,9 @@ const [highContrast, setHighContrast] = useState(false);
             {insights && range && !insights.empty ? (
               <>
                 <div className="stack">
-                  <Card>
+                  <Card className="card-focus-minutes">
                     <div className="card-head">
-                      <h2 className="eyebrow">Focus minutes</h2>
+                      <h2 className="card-title">Focus minutes</h2>
                       <div className="range-toggle" role="group" aria-label="Range">
                         <button
                           type="button"
@@ -1593,7 +1593,7 @@ const [highContrast, setHighContrast] = useState(false);
                     </p>
                   </Card>
 
-                  <Card>
+                  <Card className="card-range-stats">
                     <div className="stat-row">
                       <div className="stat">
                         <span className="stat-value">{formatMinutes(range.focusedMs)}</span>
@@ -1614,7 +1614,7 @@ const [highContrast, setHighContrast] = useState(false);
                     </div>
                   </Card>
 
-                  <Card>
+                  <Card className="card-streaks">
                     <div className="stat-row">
                       <div className="stat">
                         <span className="stat-value">{insights.streakDays}</span>
@@ -1628,9 +1628,9 @@ const [highContrast, setHighContrast] = useState(false);
                   </Card>
                 </div>
 
-                <Card>
+                <Card className="card-recent">
                   <div className="card-head">
-                    <h2 className="eyebrow">Recent sessions</h2>
+                    <h2 className="card-title">Recent sessions</h2>
                   </div>
                   {insights.recent.length > 0 ? (
                     <ul className="session-list">
@@ -1655,12 +1655,12 @@ const [highContrast, setHighContrast] = useState(false);
                 </Card>
               </>
             ) : insightsFailed ? (
-              <Card>
+              <Card className="card-insights card-insights-error">
                 <div className="card-head">
-                  <h2 className="eyebrow">Insights</h2>
+                  <h2 className="card-title">Insights</h2>
                 </div>
                 <p className="tip" role="status" aria-live="polite">
-                  The week could not be read just now. Nothing is missing — your data is
+                  The week could not be read just now. Nothing is missing. Your data is
                   safe.
                 </p>
                 <button
@@ -1672,22 +1672,22 @@ const [highContrast, setHighContrast] = useState(false);
                 </button>
               </Card>
             ) : insights === null ? (
-              <Card>
+              <Card className="card-insights card-insights-loading">
                 <div className="card-head">
-                  <h2 className="eyebrow">Insights</h2>
+                  <h2 className="card-title">Insights</h2>
                 </div>
                 <p className="tip" role="status" aria-live="polite">
                   Reading your week…
                 </p>
               </Card>
             ) : (
-              <Card>
+              <Card className="card-insights card-insights-empty">
                 <div className="card-head">
-                  <h2 className="eyebrow">Insights</h2>
+                  <h2 className="card-title">Insights</h2>
                 </div>
                 <p className="tip">
-                  A quiet start. There is nothing to show because nothing has happened yet —
-                  and there is no "behind" to catch up to. Finish one block and this page
+                  A quiet start. There is nothing to show because nothing has happened yet,
+                  and there is no “behind” to catch up to. Finish one block and this page
                   starts filling in.
                 </p>
                 {connected ? (
@@ -1708,7 +1708,7 @@ const [highContrast, setHighContrast] = useState(false);
         {tab === 'looks' ? (
           <div className="grid-looks">
             <p className="looks-note">
-              All six looks are free. Switching only changes how {settings.petName} looks —
+              All six looks are free. Switching only changes how {settings.petName} looks.
               XP, level, mood, energy and focus stay exactly the same.
             </p>
             <div className="look-grid" role="group" aria-label="Pet looks">
@@ -1753,9 +1753,9 @@ const [highContrast, setHighContrast] = useState(false);
         {tab === 'settings' ? (
           <div className="grid-settings">
             <div className="stack">
-            <Card>
+            <Card className="card-body">
               <div className="card-head">
-                <h2 className="eyebrow">Body</h2>
+                <h2 className="card-title">Body</h2>
               </div>
 
               <div className="setting-row">
@@ -1824,9 +1824,9 @@ const [highContrast, setHighContrast] = useState(false);
               </div>
             </Card>
 
-            <Card>
+            <Card className="card-behavior">
               <div className="card-head">
-                <h2 className="eyebrow">Behavior</h2>
+                <h2 className="card-title">Behavior</h2>
               </div>
 
               <Toggle
@@ -1877,9 +1877,9 @@ const [highContrast, setHighContrast] = useState(false);
               />
             </Card>
 
-            <Card>
+            <Card className="card-presence">
               <div className="card-head">
-                <h2 className="eyebrow">Presence</h2>
+                <h2 className="card-title">Presence</h2>
               </div>
               <Toggle
                 label="Start with Windows"
@@ -1909,9 +1909,9 @@ const [highContrast, setHighContrast] = useState(false);
             </div>
 
             <div className="stack">
-              <Card>
+              <Card className="card-quiet">
                 <div className="card-head">
-                  <h2 className="eyebrow">Quiet hours</h2>
+                  <h2 className="card-title">Quiet hours</h2>
                 </div>
                 <Toggle
                   label="Quiet hours"
@@ -1948,7 +1948,7 @@ const [highContrast, setHighContrast] = useState(false);
                         <label className="setting-label" htmlFor="quiet-end">
                           Ends
                         </label>
-                        <span className="setting-desc">Next morning is fine — it can run past midnight.</span>
+                        <span className="setting-desc">Next morning is fine, and it can run past midnight.</span>
                       </div>
                       <select
                         id="quiet-end"
@@ -1969,9 +1969,9 @@ const [highContrast, setHighContrast] = useState(false);
                 ) : null}
               </Card>
 
-              <Card>
+              <Card className="card-tools">
                 <div className="card-head">
-                  <h2 className="eyebrow">Coding tools</h2>
+                  <h2 className="card-title">Coding tools</h2>
                 </div>
                 <p className="tip">
                   Mochi notices when these tools run. She never reads your code, prompts or
@@ -1996,7 +1996,7 @@ const [highContrast, setHighContrast] = useState(false);
                     />
                     <Toggle
                       label="Exact OpenCode alerts"
-                      description="Adds one small file to OpenCode's plugins folder so Mochi hears the exact moment a run ends or needs you. Turning it off removes that file."
+                      description="Adds one small file to OpenCode’s plugins folder so Mochi hears the exact moment a run ends or needs you. Turning it off removes that file."
                       checked={snapshot.agentOptions.exactAlerts}
                       onChange={(value) => void changeAgentOption('exactAlerts', value)}
                     />
@@ -2012,9 +2012,9 @@ const [highContrast, setHighContrast] = useState(false);
                 )}
               </Card>
 
-              <Card>
+              <Card className="card-shortcuts">
                 <div className="card-head">
-                  <h2 className="eyebrow">Shortcuts</h2>
+                  <h2 className="card-title">Shortcuts</h2>
                 </div>
                 <Toggle
                   label="Global keyboard shortcuts"
@@ -2047,9 +2047,9 @@ const [highContrast, setHighContrast] = useState(false);
                 ) : null}
               </Card>
 
-              <Card>
+              <Card className="card-data">
                 <div className="card-head">
-                  <h2 className="eyebrow">Data &amp; privacy</h2>
+                  <h2 className="card-title">Data &amp; privacy</h2>
                 </div>
                 <p className="tip">
                   {settings.petName} keeps its data in one file on this PC. No account, no
@@ -2156,11 +2156,11 @@ const [highContrast, setHighContrast] = useState(false);
                 Reset everything?
               </h2>
               <p>
-                This erases every level, every minute, every setting — {settings.petName} forgets
+                This erases every level, every minute, every setting. {settings.petName} forgets
                 you completely. There is no undo.
               </p>
               <div className="button-row">
-                <button type="button" className="btn btn-soft" onClick={() => setResetArmed(false)}>
+                <button type="button" className="btn btn-ghost" onClick={() => setResetArmed(false)}>
                   Keep my data
                 </button>
                 <button
