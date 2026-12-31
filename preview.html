@@ -1,0 +1,2422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mochi · Quiet Almanac pop-out preview</title>
+    <link rel="stylesheet" href="./src/renderer/src/den/tokens.css" />
+    <style>
+      /* ------------------------------------------------------------------
+         Page frame
+         ------------------------------------------------------------------ */
+      :root {
+        color-scheme: light;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--color-paper);
+        scrollbar-color: var(--color-pine-2) var(--color-paper-2);
+      }
+
+      body {
+        margin: 0;
+        background: var(--color-paper);
+        color: var(--color-ink);
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      ::selection {
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 3px;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .page {
+        width: min(100%, 1200px);
+        margin: 0 auto;
+        padding: 40px 32px 28px;
+      }
+
+      /* Quiet Almanac notched corner: four square bites. */
+      .notched {
+        clip-path: polygon(
+          0 12px, 12px 12px, 12px 0,
+          calc(100% - 12px) 0, calc(100% - 12px) 12px, 100% 12px,
+          100% calc(100% - 12px), calc(100% - 12px) calc(100% - 12px),
+          calc(100% - 12px) 100%, 12px 100%,
+          12px calc(100% - 12px), 0 calc(100% - 12px)
+        );
+      }
+
+      .notch-4 {
+        clip-path: polygon(
+          0 4px, 4px 4px, 4px 0,
+          calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+          100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+          calc(100% - 4px) 100%, 4px 100%,
+          4px calc(100% - 4px), 0 calc(100% - 4px)
+        );
+      }
+
+      .notch-16 {
+        clip-path: polygon(
+          0 16px, 16px 16px, 16px 0,
+          calc(100% - 16px) 0, calc(100% - 16px) 16px, 100% 16px,
+          100% calc(100% - 16px), calc(100% - 16px) calc(100% - 16px),
+          calc(100% - 16px) 100%, 16px 100%,
+          16px calc(100% - 16px), 0 calc(100% - 16px)
+        );
+      }
+
+      /* ------------------------------------------------------------------
+         Masthead
+         ------------------------------------------------------------------ */
+      .masthead {
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(280px, 0.78fr);
+        gap: 24px 56px;
+        align-items: end;
+        padding-bottom: 26px;
+        border-bottom: 1px solid var(--color-rule);
+      }
+
+      .masthead h1 {
+        margin: 0;
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: clamp(2.75rem, 5.4vw, 4.4rem);
+        line-height: 0.98;
+        letter-spacing: -0.012em;
+      }
+
+      .masthead-copy p {
+        margin: 0 0 12px;
+        max-width: 48ch;
+        color: var(--color-ink-2);
+        font-size: 16px;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+
+      .masthead-copy .masthead-small {
+        margin: 0;
+        color: var(--color-muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      /* ------------------------------------------------------------------
+         Workbench: desk + controls
+         ------------------------------------------------------------------ */
+      .workbench {
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(310px, 0.82fr);
+        gap: 28px 40px;
+        align-items: start;
+        padding-top: 28px;
+      }
+
+      .desk-wrap {
+        min-width: 0;
+      }
+
+      .desk {
+        --desk-bg: oklch(17% 0.028 165);
+        --desk-grid: color-mix(in oklch, var(--color-pine-rule) 42%, transparent);
+        --desk-caption: var(--color-panel-muted);
+        --desk-outline: color-mix(in oklch, var(--color-panel-ink) 26%, transparent);
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 588px;
+        padding: 40px 24px 30px;
+        overflow: hidden;
+        background-color: var(--desk-bg);
+        background-image:
+          linear-gradient(var(--desk-grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--desk-grid) 1px, transparent 1px);
+        background-size: 32px 32px;
+        background-position: center;
+        transition: background-color var(--dur-short) var(--ease-out),
+          color var(--dur-short) var(--ease-out);
+      }
+
+      .desk[data-desk="paper"] {
+        --desk-bg: var(--color-paper);
+        --desk-grid: color-mix(in oklch, var(--color-rule) 62%, transparent);
+        --desk-caption: var(--color-ink-2);
+        --desk-outline: color-mix(in oklch, var(--color-ink) 26%, transparent);
+      }
+
+      .pet-window {
+        position: relative;
+        width: 320px;
+        height: 360px;
+        flex: 0 0 auto;
+        outline: 1px dashed var(--desk-outline);
+        outline-offset: 0;
+        transition: outline-color var(--dur-short) var(--ease-out);
+      }
+
+      .window-caption {
+        position: absolute;
+        top: -24px;
+        left: 0;
+        color: var(--desk-caption);
+        font-size: 11px;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        transition: color var(--dur-short) var(--ease-out);
+      }
+
+      .popout-slot {
+        position: absolute;
+        top: 8px;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .agent-slot {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .mochi-stage {
+        position: absolute;
+        left: 50%;
+        bottom: 6px;
+        width: 200px;
+        height: 220px;
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      .mochi-stage img {
+        display: block;
+        width: 200px;
+        height: 220px;
+        animation: mochi-breathe 4.2s ease-in-out infinite;
+      }
+
+      .mochi-stage.is-celebrating img {
+        animation: mochi-hop var(--dur-long) var(--ease-out) both;
+      }
+
+      @keyframes mochi-breathe {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(1.5px);
+        }
+      }
+
+      @keyframes mochi-hop {
+        0% {
+          transform: translateY(0);
+        }
+        30% {
+          transform: translateY(-9px);
+        }
+        56% {
+          transform: translateY(0);
+        }
+        70% {
+          transform: translateY(-3px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+
+      .desk-meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 10px;
+      }
+
+      .desk-key {
+        flex: 0 0 auto;
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 12px;
+        line-height: 1.2;
+      }
+
+      .desk-note {
+        max-width: 50ch;
+        color: var(--color-muted);
+        font-size: 12px;
+        line-height: 1.45;
+        text-align: right;
+        text-wrap: pretty;
+      }
+
+      /* ------------------------------------------------------------------
+         Pop-out shell: a notched slip with a hard offset shadow
+         ------------------------------------------------------------------ */
+      .popout {
+        --surface-bg: var(--color-paper-2);
+        --surface-ink: var(--color-ink);
+        --surface-shadow: var(--color-ink);
+        --note-focus: var(--color-focus);
+        --note-btn-bg: var(--color-accent);
+        --note-btn-ink: var(--color-accent-ink);
+        --note-btn-hover-bg: var(--color-accent-hover);
+        --note-btn-hover-ink: var(--color-accent-ink);
+        --note-btn-shadow: var(--color-ink);
+        --note-ghost-ink: var(--color-ink);
+        --note-ghost-border: var(--color-ink);
+        --note-ghost-hover-bg: var(--color-ink);
+        --note-ghost-hover-ink: var(--color-paper);
+        position: relative;
+        width: 272px;
+        padding-bottom: 8px;
+        color: var(--surface-ink);
+        pointer-events: auto;
+      }
+
+      .popout[data-kind="nudge"] {
+        --surface-bg: var(--color-pine);
+        --surface-ink: var(--color-panel-ink);
+        --surface-shadow: var(--color-yuzu);
+        --note-focus: var(--color-yuzu);
+        --note-btn-bg: var(--color-yuzu);
+        --note-btn-ink: var(--color-yuzu-ink);
+        --note-btn-hover-bg: var(--color-panel-ink);
+        --note-btn-hover-ink: var(--color-yuzu-ink);
+        --note-btn-shadow: var(--color-panel-muted);
+        --note-ghost-ink: var(--color-panel-ink);
+        --note-ghost-border: var(--color-panel-ink);
+        --note-ghost-hover-bg: var(--color-panel-ink);
+        --note-ghost-hover-ink: var(--color-pine);
+      }
+
+      .popout-shadow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+        width: calc(100% - 3px);
+        height: calc(100% - 8px);
+        background: var(--surface-shadow);
+        transform: translate(3px, 3px);
+        transition: background-color var(--dur-micro) var(--ease-out);
+      }
+
+      .popout-surface {
+        position: relative;
+        z-index: 2;
+        width: calc(100% - 3px);
+        padding: 8px 12px;
+        background: var(--surface-bg);
+        color: var(--surface-ink);
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out);
+      }
+
+      .popout[data-kind="nudge"] .popout-surface::before {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border: 1px dashed var(--color-pine-rule);
+        pointer-events: none;
+      }
+
+      .popout-content {
+        position: relative;
+        z-index: 1;
+      }
+
+      .tail,
+      .tail-shadow {
+        position: absolute;
+        top: calc(100% - 10px);
+        left: 50%;
+        width: 24px;
+        height: 10px;
+        margin-left: -12px;
+        clip-path: polygon(0 0, 100% 0, 100% 45%, 63% 45%, 50% 100%, 37% 45%, 0 45%);
+      }
+
+      .tail {
+        z-index: 3;
+        background: var(--surface-bg);
+        transform-origin: top center;
+        transition: background-color var(--dur-micro) var(--ease-out);
+      }
+
+      .tail-shadow {
+        z-index: 1;
+        background: var(--surface-shadow);
+        transform: translate(3px, 3px);
+        transition: background-color var(--dur-micro) var(--ease-out);
+      }
+
+      .note-top {
+        display: flex;
+        align-items: center;
+        min-height: 18px;
+        margin-bottom: 4px;
+        padding-right: 32px;
+      }
+
+      .note-tag {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 6px;
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 11px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .note-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 18px;
+        color: var(--color-yuzu);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 11px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .kicker-rail {
+        width: 28px;
+        height: 2px;
+        flex: 0 0 auto;
+        background: repeating-linear-gradient(to right, var(--color-yuzu) 0 4px, transparent 4px 6px);
+        transform-origin: left center;
+      }
+
+      .note-text {
+        margin: 0;
+        color: inherit;
+        font-family: var(--font-body);
+        font-weight: 400;
+        font-size: 13.5px;
+        line-height: 1.38;
+        text-wrap: pretty;
+      }
+
+      .note-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-height: 32px;
+        margin-top: 8px;
+      }
+
+      .btn-note {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 2px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--note-ghost-ink);
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 12.5px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out),
+          border-color var(--dur-micro) var(--ease-out),
+          box-shadow var(--dur-micro) var(--ease-out),
+          transform var(--dur-micro) var(--ease-out);
+      }
+
+      .btn-note--primary {
+        background: var(--note-btn-bg);
+        color: var(--note-btn-ink);
+      }
+
+      .btn-note--primary:hover {
+        background: var(--note-btn-hover-bg);
+        color: var(--note-btn-hover-ink);
+        transform: translate(-2px, -2px);
+        box-shadow: 2px 2px 0 var(--note-btn-shadow);
+      }
+
+      .btn-note--ghost {
+        border-color: var(--note-ghost-border);
+        color: var(--note-ghost-ink);
+      }
+
+      .btn-note--ghost:hover {
+        background: var(--note-ghost-hover-bg);
+        color: var(--note-ghost-hover-ink);
+      }
+
+      .btn-note:active,
+      .note-close:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+
+      .note-close {
+        appearance: none;
+        display: inline-grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 32px;
+        height: 32px;
+        margin-left: auto;
+        padding: 0;
+        border: 2px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--note-ghost-ink);
+        cursor: pointer;
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out),
+          transform var(--dur-micro) var(--ease-out);
+      }
+
+      .note-close:hover {
+        background: var(--note-ghost-hover-bg);
+        color: var(--note-ghost-hover-ink);
+      }
+
+      .note-close svg {
+        display: block;
+      }
+
+      .btn-note:focus-visible,
+      .note-close:focus-visible {
+        outline: 2px solid var(--note-focus);
+        outline-offset: 2px;
+      }
+      /* ------------------------------------------------------------------
+         Pop-out motion
+         ------------------------------------------------------------------ */
+      .popout.is-entering {
+        animation: pop-in var(--dur-long) var(--ease-out) both;
+      }
+
+      .popout.is-entering .popout-shadow {
+        animation: shadow-in var(--dur-long) var(--ease-out) both;
+      }
+
+      .popout.is-entering .tail-shadow {
+        animation: shadow-in var(--dur-long) var(--ease-out) both;
+      }
+
+      .popout.is-entering .tail {
+        animation: tail-in var(--dur-short) 80ms var(--ease-out) both;
+      }
+
+      .popout.is-entering .popout-content {
+        animation: content-in var(--dur-short) 80ms var(--ease-out) both;
+      }
+
+      .popout[data-kind="nudge"].is-entering .kicker-rail {
+        animation: rail-draw var(--dur-long) 80ms var(--ease-out) both;
+      }
+
+      .popout .popout-content.is-swapping {
+        animation: content-swap var(--dur-short) var(--ease-out) both;
+      }
+
+      .popout.is-leaving {
+        animation: pop-out var(--dur-short) var(--ease-in) both;
+        pointer-events: none;
+      }
+
+      .popout.is-leaving .popout-shadow,
+      .popout.is-leaving .tail-shadow {
+        animation: shadow-out var(--dur-short) var(--ease-in) both;
+      }
+
+      .popout.is-leaving .tail {
+        animation: tail-out 180ms var(--ease-in) both;
+      }
+
+      @keyframes pop-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes pop-out {
+        from {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        to {
+          opacity: 0;
+          transform: translateY(-5px);
+        }
+      }
+
+      @keyframes shadow-in {
+        from {
+          transform: translate(1px, 1px);
+        }
+        to {
+          transform: translate(3px, 3px);
+        }
+      }
+
+      @keyframes shadow-out {
+        from {
+          transform: translate(3px, 3px);
+        }
+        to {
+          transform: translate(1px, 1px);
+        }
+      }
+
+      @keyframes tail-in {
+        from {
+          transform: scaleY(0.35);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+
+      @keyframes tail-out {
+        from {
+          transform: scaleY(1);
+        }
+        to {
+          transform: scaleY(0.25);
+        }
+      }
+
+      @keyframes content-in {
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes content-swap {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes rail-draw {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         Coding-tool tag: a paper tag with a stamped state block
+         ------------------------------------------------------------------ */
+      .agent-tag {
+        --stamp-bg: var(--color-paper-3);
+        --stamp-ink: var(--color-ink-2);
+        position: absolute;
+        top: 100px;
+        left: 50%;
+        z-index: 4;
+        display: inline-flex;
+        transform: translateX(-50%);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      .agent-tag[data-state="starting"] {
+        --stamp-bg: var(--color-paper-3);
+        --stamp-ink: var(--color-ink-2);
+      }
+
+      .agent-tag[data-state="working"] {
+        --stamp-bg: var(--color-pine);
+        --stamp-ink: var(--color-panel-ink);
+      }
+
+      .agent-tag[data-state="waiting"] {
+        --stamp-bg: var(--color-accent);
+        --stamp-ink: var(--color-accent-ink);
+      }
+
+      .agent-tag[data-state="done"] {
+        --stamp-bg: var(--color-yuzu);
+        --stamp-ink: var(--color-yuzu-ink);
+      }
+
+      .agent-tag[data-state="failed"] {
+        --stamp-bg: var(--color-error);
+        --stamp-ink: var(--color-error-ink);
+      }
+
+      .tag-shadow {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        z-index: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--color-pine-2);
+      }
+
+      .tag-surface {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px 4px 5px;
+        background: var(--color-paper-2);
+        color: var(--color-ink);
+        will-change: transform;
+      }
+
+      .tag-stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        width: 86px;
+        height: 20px;
+        padding: 0 6px;
+        background: var(--stamp-bg);
+        color: var(--stamp-ink);
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 10.5px;
+        line-height: 1;
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out);
+      }
+
+      .stamp-label {
+        display: block;
+      }
+
+      .tag-stamp.is-swapping .stamp-label {
+        animation: label-in var(--dur-short) 40ms var(--ease-out) both;
+      }
+
+      @keyframes label-in {
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .tag-mark {
+        position: relative;
+        display: block;
+        flex: 0 0 auto;
+        width: 16px;
+        height: 8px;
+      }
+
+      .tag-mark > * {
+        position: absolute;
+        display: none;
+      }
+
+      .mark-pip {
+        top: 0;
+        left: 4px;
+        width: 8px;
+        height: 8px;
+        border: 2px solid currentColor;
+      }
+
+      .agent-tag[data-state="starting"] .mark-pip {
+        display: block;
+      }
+
+      .agent-tag[data-state="waiting"] .mark-pip {
+        display: block;
+        top: 1px;
+        left: 5px;
+        width: 6px;
+        height: 6px;
+        border: 0;
+        background: var(--color-yuzu);
+        animation: pip-nudge var(--dur-short) 60ms var(--ease-out) both;
+      }
+
+      @keyframes pip-nudge {
+        0% {
+          transform: translateX(0);
+        }
+        30% {
+          transform: translateX(-2px);
+        }
+        62% {
+          transform: translateX(2px);
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
+
+      .mark-rail {
+        top: 2px;
+        left: 0;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .mark-rail i {
+        display: block;
+        width: 4px;
+        height: 4px;
+        background: color-mix(in oklch, currentColor 30%, transparent);
+      }
+
+      .agent-tag[data-state="working"] .mark-rail {
+        display: flex;
+      }
+
+      .mark-stitch {
+        top: 2px;
+        left: 0;
+        width: 4px;
+        height: 4px;
+        background: var(--color-yuzu);
+      }
+
+      .agent-tag[data-state="working"] .mark-stitch {
+        display: block;
+        animation: stitch-step 1.9s var(--ease-in-out) infinite;
+      }
+
+      @keyframes stitch-step {
+        0% {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        14% {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        30% {
+          transform: translateX(6px);
+          opacity: 1;
+        }
+        44% {
+          transform: translateX(6px);
+          opacity: 1;
+        }
+        60% {
+          transform: translateX(12px);
+          opacity: 1;
+        }
+        78% {
+          transform: translateX(12px);
+          opacity: 1;
+        }
+        88% {
+          transform: translateX(12px);
+          opacity: 0;
+        }
+        100% {
+          transform: translateX(12px);
+          opacity: 0;
+        }
+      }
+
+      .mark-check {
+        top: 0;
+        left: 2px;
+        width: 12px;
+        height: 8px;
+        overflow: visible;
+        transform-origin: left center;
+      }
+
+      .mark-check path {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: square;
+        stroke-linejoin: miter;
+      }
+
+      .agent-tag[data-state="done"] .mark-check {
+        display: block;
+        animation: check-in 200ms 100ms var(--ease-out) both;
+      }
+
+      @keyframes check-in {
+        from {
+          opacity: 0.35;
+          transform: scaleX(0);
+        }
+        to {
+          opacity: 1;
+          transform: scaleX(1);
+        }
+      }
+
+      .mark-stop {
+        top: 1px;
+        left: 5px;
+        width: 6px;
+        height: 6px;
+        background: currentColor;
+      }
+
+      .agent-tag[data-state="failed"] .mark-stop {
+        display: block;
+      }
+
+      .tag-tool {
+        color: var(--color-ink);
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 12px;
+        line-height: 1;
+      }
+
+      .tag-sep {
+        width: 2px;
+        height: 2px;
+        flex: 0 0 auto;
+        background: var(--color-muted);
+      }
+
+      .tag-minutes {
+        min-width: 32px;
+        color: var(--color-ink-2);
+        font-family: var(--font-body);
+        font-weight: 400;
+        font-size: 11px;
+        line-height: 1;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tag-sweep {
+        position: absolute;
+        right: 4px;
+        bottom: 0;
+        left: 4px;
+        z-index: 3;
+        height: 2px;
+        background: var(--color-yuzu);
+        opacity: 0;
+        transform-origin: left center;
+        pointer-events: none;
+      }
+
+      .agent-tag.is-entering {
+        animation: tag-in var(--dur-long) var(--ease-out) both;
+      }
+
+      .agent-tag.is-leaving {
+        animation: tag-out var(--dur-short) var(--ease-in) both;
+      }
+
+      @keyframes tag-in {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+
+      @keyframes tag-out {
+        from {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+        to {
+          opacity: 0;
+          transform: translateX(-50%) translateY(-4px);
+        }
+      }
+
+      .agent-tag.is-finishing .tag-surface {
+        animation: tag-setdown var(--dur-long) var(--ease-out) both;
+      }
+
+      .agent-tag.is-finishing .tag-sweep {
+        animation: tag-sweep 280ms 140ms var(--ease-out) both;
+      }
+
+      @keyframes tag-setdown {
+        0%,
+        36% {
+          transform: translateY(0);
+        }
+        54% {
+          transform: translateY(2px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes tag-sweep {
+        0% {
+          opacity: 1;
+          transform: scaleX(0);
+        }
+        70% {
+          opacity: 1;
+          transform: scaleX(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scaleX(1);
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         Controls
+         ------------------------------------------------------------------ */
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-width: 0;
+      }
+
+      .control-group {
+        padding-top: 12px;
+        border-top: 1px solid var(--color-rule);
+      }
+
+      .control-group:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      .control-group h2 {
+        margin: 0 0 10px;
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 17px;
+        line-height: 1.1;
+        letter-spacing: -0.005em;
+      }
+
+      .choice-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .choice {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        border-radius: 0;
+        background: var(--color-paper-2);
+        color: var(--color-ink);
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 12.5px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        clip-path: polygon(
+          0 4px, 4px 4px, 4px 0,
+          calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+          100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+          calc(100% - 4px) 100%, 4px 100%,
+          4px calc(100% - 4px), 0 calc(100% - 4px)
+        );
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out),
+          transform var(--dur-micro) var(--ease-out);
+      }
+
+      .choice:hover {
+        background: var(--color-paper-3);
+      }
+
+      .choice:active {
+        transform: translateY(1px);
+      }
+
+      .choice[aria-pressed="true"] {
+        background: var(--color-ink);
+        color: var(--color-paper);
+      }
+
+      .choice[aria-pressed="true"]:hover {
+        background: var(--color-ink-2);
+      }
+
+      .choice:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: -3px;
+      }
+
+      .control-group--play {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 8px 16px;
+        border: 2px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--color-ink);
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 13px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out),
+          border-color var(--dur-micro) var(--ease-out),
+          box-shadow var(--dur-micro) var(--ease-out),
+          transform var(--dur-micro) var(--ease-out);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+
+      .btn-primary {
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+      }
+
+      .btn-primary:hover {
+        background: var(--color-accent-hover);
+        transform: translate(-2px, -2px);
+        box-shadow: 2px 2px 0 var(--color-ink);
+      }
+
+      .btn-ghost {
+        border-color: var(--color-ink);
+        color: var(--color-ink);
+      }
+
+      .btn-ghost:hover {
+        background: var(--color-ink);
+        color: var(--color-paper);
+      }
+
+      .btn:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+
+      .view-options {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+      }
+
+      .segmented {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        background: var(--color-paper-3);
+      }
+
+      .segmented button {
+        appearance: none;
+        min-height: 32px;
+        padding: 4px 12px;
+        border: 0;
+        background: transparent;
+        color: var(--color-ink-2);
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 12.5px;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color var(--dur-micro) var(--ease-out),
+          color var(--dur-micro) var(--ease-out);
+      }
+
+      .segmented button:hover {
+        background: var(--color-paper-2);
+        color: var(--color-ink);
+      }
+
+      .segmented button[aria-pressed="true"] {
+        background: var(--color-ink);
+        color: var(--color-paper);
+      }
+
+      .segmented button:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 32px;
+        cursor: pointer;
+      }
+
+      .switch input {
+        position: absolute;
+        width: 48px;
+        height: 28px;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .switch-track {
+        position: relative;
+        display: block;
+        flex: 0 0 auto;
+        width: 48px;
+        height: 28px;
+        border: 2px solid var(--color-ink-2);
+        background: var(--color-paper-3);
+        transition: background-color var(--dur-micro) var(--ease-out),
+          border-color var(--dur-micro) var(--ease-out);
+      }
+
+      .switch-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 20px;
+        height: 20px;
+        background: var(--color-ink-2);
+        transition: transform var(--dur-micro) var(--ease-out),
+          background-color var(--dur-micro) var(--ease-out);
+      }
+
+      .switch input:checked + .switch-track {
+        border-color: var(--color-accent);
+        background: var(--color-accent);
+      }
+
+      .switch input:checked + .switch-track .switch-thumb {
+        background: var(--color-accent-ink);
+        transform: translateX(20px);
+      }
+
+      .switch input:focus-visible + .switch-track {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+
+      .switch-copy {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.15;
+      }
+
+      .switch-title {
+        color: var(--color-ink);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .switch-sub {
+        color: var(--color-muted);
+        font-size: 11px;
+      }
+
+      .action-note {
+        min-height: 18px;
+        margin: 0;
+        color: var(--color-muted);
+        font-size: 12.5px;
+        line-height: 1.45;
+        text-wrap: pretty;
+      }
+
+      .timing {
+        display: flex;
+        flex-direction: column;
+        margin: 2px 0 0;
+        border-top: 2px solid var(--color-ink);
+      }
+
+      .timing-row {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        gap: 12px;
+        align-items: baseline;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--color-rule);
+      }
+
+      .timing dt {
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 17px;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .timing dd {
+        margin: 0;
+        color: var(--color-ink-2);
+        font-size: 12.5px;
+        line-height: 1.45;
+        text-wrap: pretty;
+      }
+
+      /* ------------------------------------------------------------------
+         Specimens
+         ------------------------------------------------------------------ */
+      .specimens {
+        margin-top: 44px;
+        padding-top: 24px;
+        border-top: 2px solid var(--color-ink);
+      }
+
+      .specimens-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px 32px;
+        margin-bottom: 20px;
+      }
+
+      .specimens-head h2 {
+        margin: 0;
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+        line-height: 1.08;
+        letter-spacing: -0.008em;
+      }
+
+      .specimens-head p {
+        max-width: 46ch;
+        margin: 0;
+        color: var(--color-muted);
+        font-size: 13px;
+        line-height: 1.45;
+        text-wrap: pretty;
+      }
+
+      .specimen-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 28px;
+      }
+
+      .specimen {
+        min-width: 0;
+      }
+
+      .specimen-desk {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 248px;
+        padding: 24px 12px;
+        overflow: hidden;
+        clip-path: polygon(
+          0 12px, 12px 12px, 12px 0,
+          calc(100% - 12px) 0, calc(100% - 12px) 12px, 100% 12px,
+          100% calc(100% - 12px), calc(100% - 12px) calc(100% - 12px),
+          calc(100% - 12px) 100%, 12px 100%,
+          12px calc(100% - 12px), 0 calc(100% - 12px)
+        );
+      }
+
+      .specimen-desk--paper {
+        background-color: var(--color-paper);
+        background-image:
+          linear-gradient(color-mix(in oklch, var(--color-rule) 62%, transparent) 1px, transparent 1px),
+          linear-gradient(90deg, color-mix(in oklch, var(--color-rule) 62%, transparent) 1px, transparent 1px);
+        background-size: 32px 32px;
+      }
+
+      .specimen-desk--pine {
+        background-color: oklch(17% 0.028 165);
+        background-image:
+          linear-gradient(color-mix(in oklch, var(--color-pine-rule) 42%, transparent) 1px, transparent 1px),
+          linear-gradient(90deg, color-mix(in oklch, var(--color-pine-rule) 42%, transparent) 1px, transparent 1px);
+        background-size: 32px 32px;
+      }
+
+      .specimen-desk--paper2 {
+        background-color: var(--color-paper-3);
+        background-image:
+          linear-gradient(color-mix(in oklch, var(--color-rule) 55%, transparent) 1px, transparent 1px),
+          linear-gradient(90deg, color-mix(in oklch, var(--color-rule) 55%, transparent) 1px, transparent 1px);
+        background-size: 32px 32px;
+      }
+
+      .specimen-desk .popout,
+      .specimen-desk .agent-tag {
+        pointer-events: none;
+      }
+
+      .specimen-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .specimen-stack .agent-tag {
+        position: relative;
+        top: auto;
+        left: auto;
+        transform: none;
+        animation: none !important;
+      }
+
+      .specimen .mark-stitch {
+        animation: none !important;
+        transform: translateX(6px);
+      }
+
+      .specimen .mark-check,
+      .specimen .mark-pip {
+        animation: none !important;
+      }
+
+      .specimen h3 {
+        margin: 14px 0 4px;
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 18px;
+        line-height: 1.15;
+      }
+
+      .specimen > p {
+        margin: 0;
+        color: var(--color-ink-2);
+        font-size: 13px;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+
+      .page-foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 24px;
+        margin-top: 40px;
+        padding-top: 14px;
+        border-top: 1px solid var(--color-rule);
+        color: var(--color-muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      /* ------------------------------------------------------------------
+         Reduced motion
+         ------------------------------------------------------------------ */
+      .reduced .popout.is-entering {
+        animation: fade-in var(--dur-micro) linear both;
+      }
+
+      .reduced .popout.is-leaving {
+        animation: fade-out var(--dur-micro) linear both;
+      }
+
+      .reduced .popout .popout-content.is-swapping {
+        animation: fade-in var(--dur-micro) linear both;
+      }
+
+      .reduced .popout.is-entering .popout-content,
+      .reduced .popout.is-entering .popout-shadow,
+      .reduced .popout.is-entering .tail,
+      .reduced .popout.is-entering .tail-shadow,
+      .reduced .popout.is-leaving .popout-shadow,
+      .reduced .popout.is-leaving .tail,
+      .reduced .popout.is-leaving .tail-shadow,
+      .reduced .popout[data-kind="nudge"].is-entering .kicker-rail,
+      .reduced .kicker-rail {
+        animation: none !important;
+      }
+
+      .reduced .agent-tag.is-entering {
+        animation: fade-in var(--dur-micro) linear both;
+      }
+
+      .reduced .agent-tag.is-leaving {
+        animation: fade-out var(--dur-micro) linear both;
+      }
+
+      .reduced .agent-tag.is-finishing .tag-surface,
+      .reduced .agent-tag.is-finishing .tag-sweep,
+      .reduced .agent-tag .tag-sweep,
+      .reduced .tag-stamp.is-swapping .stamp-label,
+      .reduced .mark-pip,
+      .reduced .mark-check,
+      .reduced .agent-tag .mark-stitch {
+        animation: none !important;
+      }
+
+      .reduced .agent-tag .mark-stitch {
+        transform: translateX(6px);
+      }
+
+      .reduced .mochi-stage img {
+        animation: none !important;
+      }
+
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes fade-out {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         Responsive
+         ------------------------------------------------------------------ */
+      @media (max-width: 1020px) {
+        .workbench {
+          grid-template-columns: minmax(0, 1fr) minmax(280px, 0.78fr);
+          gap: 24px 28px;
+        }
+
+        .specimen-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .specimen-desk {
+          min-height: 220px;
+        }
+      }
+
+      @media (max-width: 880px) {
+        .masthead {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+
+        .workbench {
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px 28px;
+          align-items: start;
+        }
+
+        .control-group:nth-child(2) {
+          padding-top: 0;
+          border-top: 0;
+        }
+
+        .control-group--play,
+        .timing {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .page {
+          padding: 28px 16px 24px;
+        }
+
+        .desk {
+          min-height: 0;
+          padding: 34px 0 26px;
+        }
+
+        .window-caption {
+          left: 20px;
+        }
+
+        .desk-meta {
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .desk-note {
+          text-align: left;
+        }
+
+        .controls {
+          grid-template-columns: 1fr;
+        }
+
+        .control-group:nth-child(2) {
+          padding-top: 12px;
+          border-top: 1px solid var(--color-rule);
+        }
+
+        .timing-row {
+          grid-template-columns: 72px minmax(0, 1fr);
+        }
+      }
+
+      @media (max-width: 344px) {
+        .pet-window {
+          zoom: 0.86;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="preview-root">
+      <header class="masthead">
+        <h1>Mochi, above<br />the desktop.</h1>
+        <div class="masthead-copy">
+          <p>
+            A live preview of the pet window’s new pop-outs: paper notes for what Mochi says, a pine
+            slab for focus nudges, and a stitched tag for coding tools — all drawn from the Quiet
+            Almanac.
+          </p>
+          <p class="masthead-small">
+            Only the working stitch keeps moving. Everything else arrives, settles, and rests.
+          </p>
+        </div>
+      </header>
+
+      <main>
+        <section class="workbench" aria-label="Interactive pop-out preview">
+          <div class="desk-wrap">
+            <div class="desk notched notch-16" id="desk" data-desk="dark">
+              <div class="pet-window" id="pet-window">
+                <span class="window-caption">pet overlay · 320 × 360</span>
+                <div class="popout-slot" id="bubble-slot"></div>
+                <div class="agent-slot" id="agent-slot"></div>
+                <div class="mochi-stage" id="mochi-stage">
+                  <img
+                    src="./assets/pet/mochi.svg"
+                    width="200"
+                    height="220"
+                    alt="Mochi, a cream pixel-art cat"
+                    draggable="false"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="desk-meta">
+              <span class="desk-key" id="desk-key">Pine desk</span>
+              <span class="desk-note">
+                The tag steps aside while a note or nudge is up, so two pop-outs never stack over
+                Mochi’s ears.
+              </span>
+            </div>
+          </div>
+
+          <aside class="controls" aria-label="Preview controls">
+            <section class="control-group" aria-labelledby="speech-heading">
+              <h2 id="speech-heading">Speech note</h2>
+              <div class="choice-row">
+                <button class="choice" type="button" data-bubble="welcome" aria-pressed="false">Welcome</button>
+                <button class="choice" type="button" data-bubble="focus-start" aria-pressed="false">Focus start</button>
+                <button class="choice" type="button" data-bubble="level-up" aria-pressed="false">Level up</button>
+                <button class="choice" type="button" data-bubble="tool-alert" aria-pressed="false">Tool alert</button>
+              </div>
+            </section>
+
+            <section class="control-group" aria-labelledby="nudge-heading">
+              <h2 id="nudge-heading">Focus &amp; break nudge</h2>
+              <div class="choice-row">
+                <button class="choice" type="button" data-bubble="pause" aria-pressed="false">Paused prompt</button>
+                <button class="choice" type="button" data-bubble="idle" aria-pressed="false">Idle prompt</button>
+                <button class="choice" type="button" data-bubble="block-complete" aria-pressed="false">Block complete</button>
+                <button class="choice" type="button" data-bubble="break-over" aria-pressed="false">Break over</button>
+              </div>
+            </section>
+
+            <section class="control-group" aria-labelledby="agent-heading">
+              <h2 id="agent-heading">Coding-tool tag</h2>
+              <div class="choice-row">
+                <button class="choice" type="button" data-agent="none" aria-pressed="false">Off</button>
+                <button class="choice" type="button" data-agent="starting" aria-pressed="false">Starting</button>
+                <button class="choice" type="button" data-agent="working" aria-pressed="false">Working</button>
+                <button class="choice" type="button" data-agent="waiting" aria-pressed="false">Needs you</button>
+                <button class="choice" type="button" data-agent="done" aria-pressed="false">Finished</button>
+                <button class="choice" type="button" data-agent="failed" aria-pressed="false">Stopped</button>
+              </div>
+            </section>
+
+            <section class="control-group control-group--play" aria-label="Playback and display">
+              <div class="button-row">
+                <button class="btn btn-primary" id="demo-btn" type="button" aria-pressed="false">Run demo</button>
+                <button class="btn btn-ghost" id="finish-btn" type="button">Replay working → finished</button>
+              </div>
+
+              <div class="view-options">
+                <div class="segmented" role="group" aria-label="Desk backdrop">
+                  <button type="button" data-desk-choice="dark" aria-pressed="true">Pine desk</button>
+                  <button type="button" data-desk-choice="paper" aria-pressed="false">Paper desk</button>
+                </div>
+
+                <label class="switch">
+                  <input type="checkbox" id="reduce-toggle" role="switch" />
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  <span class="switch-copy">
+                    <span class="switch-title">Reduced motion</span>
+                    <span class="switch-sub">Fades, no travel</span>
+                  </span>
+                </label>
+              </div>
+
+              <p class="action-note" id="action-note" role="status" aria-live="polite">
+                Bubble actions dismiss the note and say what they would do.
+              </p>
+            </section>
+
+            <dl class="timing" aria-label="Motion at a glance">
+              <div class="timing-row">
+                <dt>420 ms</dt>
+                <dd>The working stitch lands as a check; the stamp turns yuzu and the tag sets down once.</dd>
+              </div>
+              <div class="timing-row">
+                <dt>220 ms</dt>
+                <dd>Notes lift in from Mochi; exits fold away. Copy swaps without re-entering the card.</dd>
+              </div>
+              <div class="timing-row">
+                <dt>120 ms</dt>
+                <dd>Buttons answer at once and state colours crossfade. Only the working stitch loops.</dd>
+              </div>
+            </dl>
+          </aside>
+        </section>
+
+        <section class="specimens" aria-labelledby="specimens-title">
+          <div class="specimens-head">
+            <h2 id="specimens-title">The three slips, at rest</h2>
+            <p>One family, three weights: paper for voice, pine for time, a small stamped tag for tools.</p>
+          </div>
+
+          <div class="specimen-grid">
+            <article class="specimen">
+              <div class="specimen-desk specimen-desk--paper" aria-hidden="true">
+                <div class="popout" data-kind="speech">
+                  <span class="popout-shadow notched"></span>
+                  <span class="tail-shadow"></span>
+                  <span class="tail"></span>
+                  <div class="popout-surface notched">
+                    <div class="popout-content">
+                      <div class="note-top">
+                        <span class="note-tag notched notch-4">Mochi</span>
+                      </div>
+                      <p class="note-text">Hi, I'm Mochi.</p>
+                      <div class="note-actions">
+                        <span class="btn-note btn-note--primary">Start a 25-minute focus</span>
+                        <span class="note-close">
+                          <svg width="10" height="10" viewBox="0 0 10 10">
+                            <path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+                          </svg>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <h3>Paper note</h3>
+              <p>
+                What Mochi says. A plum nameplate, 13.5px Switzer copy, a stepped tail and one hard
+                ink shadow that does the work of an outline.
+              </p>
+            </article>
+
+            <article class="specimen">
+              <div class="specimen-desk specimen-desk--pine" aria-hidden="true">
+                <div class="popout" data-kind="nudge">
+                  <span class="popout-shadow notched"></span>
+                  <span class="tail-shadow"></span>
+                  <span class="tail"></span>
+                  <div class="popout-surface notched">
+                    <div class="popout-content">
+                      <div class="note-top">
+                        <span class="note-kicker"><span class="kicker-rail"></span>Paused</span>
+                      </div>
+                      <p class="note-text">You went quiet for a while, so I paused. Carry on?</p>
+                      <div class="note-actions">
+                        <span class="btn-note btn-note--primary">Resume</span>
+                        <span class="btn-note btn-note--ghost">End</span>
+                        <span class="note-close">
+                          <svg width="10" height="10" viewBox="0 0 10 10">
+                            <path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+                          </svg>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <h3>Pine slab</h3>
+              <p>
+                Focus and break nudges borrow Den’s dark Focus slab: a dashed inset frame, a yuzu
+                stitch rail and a warm offset edge instead of an ink one.
+              </p>
+            </article>
+
+            <article class="specimen">
+              <div class="specimen-desk specimen-desk--paper2" aria-hidden="true">
+                <div class="specimen-stack">
+                  <div class="agent-tag" data-state="starting">
+                    <span class="tag-shadow notched notch-4"></span>
+                    <span class="tag-surface notched notch-4">
+                      <span class="tag-stamp notched notch-4">
+                        <span class="tag-mark">
+                          <span class="mark-pip"></span>
+                          <span class="mark-rail"><i></i><i></i><i></i></span>
+                          <span class="mark-stitch"></span>
+                          <svg class="mark-check" viewBox="0 0 12 8"><path d="M1 4.5 4.2 7.5 11 1" /></svg>
+                          <span class="mark-stop"></span>
+                        </span>
+                        <span class="stamp-label">starting</span>
+                      </span>
+                      <span class="tag-tool">Antigravity</span>
+                      <span class="tag-sep"></span>
+                      <span class="tag-minutes">1 min</span>
+                    </span>
+                  </div>
+
+                  <div class="agent-tag" data-state="working">
+                    <span class="tag-shadow notched notch-4"></span>
+                    <span class="tag-surface notched notch-4">
+                      <span class="tag-stamp notched notch-4">
+                        <span class="tag-mark">
+                          <span class="mark-pip"></span>
+                          <span class="mark-rail"><i></i><i></i><i></i></span>
+                          <span class="mark-stitch"></span>
+                          <svg class="mark-check" viewBox="0 0 12 8"><path d="M1 4.5 4.2 7.5 11 1" /></svg>
+                          <span class="mark-stop"></span>
+                        </span>
+                        <span class="stamp-label">working</span>
+                      </span>
+                      <span class="tag-tool">Claude</span>
+                      <span class="tag-sep"></span>
+                      <span class="tag-minutes">4 min</span>
+                    </span>
+                  </div>
+
+                  <div class="agent-tag" data-state="waiting">
+                    <span class="tag-shadow notched notch-4"></span>
+                    <span class="tag-surface notched notch-4">
+                      <span class="tag-stamp notched notch-4">
+                        <span class="tag-mark">
+                          <span class="mark-pip"></span>
+                          <span class="mark-rail"><i></i><i></i><i></i></span>
+                          <span class="mark-stitch"></span>
+                          <svg class="mark-check" viewBox="0 0 12 8"><path d="M1 4.5 4.2 7.5 11 1" /></svg>
+                          <span class="mark-stop"></span>
+                        </span>
+                        <span class="stamp-label">needs you</span>
+                      </span>
+                      <span class="tag-tool">Claude</span>
+                      <span class="tag-sep"></span>
+                      <span class="tag-minutes">4 min</span>
+                    </span>
+                  </div>
+
+                  <div class="agent-tag" data-state="done">
+                    <span class="tag-shadow notched notch-4"></span>
+                    <span class="tag-surface notched notch-4">
+                      <span class="tag-stamp notched notch-4">
+                        <span class="tag-mark">
+                          <span class="mark-pip"></span>
+                          <span class="mark-rail"><i></i><i></i><i></i></span>
+                          <span class="mark-stitch"></span>
+                          <svg class="mark-check" viewBox="0 0 12 8"><path d="M1 4.5 4.2 7.5 11 1" /></svg>
+                          <span class="mark-stop"></span>
+                        </span>
+                        <span class="stamp-label">finished</span>
+                      </span>
+                      <span class="tag-tool">Claude</span>
+                      <span class="tag-sep"></span>
+                      <span class="tag-minutes">5 min</span>
+                    </span>
+                  </div>
+
+                  <div class="agent-tag" data-state="failed">
+                    <span class="tag-shadow notched notch-4"></span>
+                    <span class="tag-surface notched notch-4">
+                      <span class="tag-stamp notched notch-4">
+                        <span class="tag-mark">
+                          <span class="mark-pip"></span>
+                          <span class="mark-rail"><i></i><i></i><i></i></span>
+                          <span class="mark-stitch"></span>
+                          <svg class="mark-check" viewBox="0 0 12 8"><path d="M1 4.5 4.2 7.5 11 1" /></svg>
+                          <span class="mark-stop"></span>
+                        </span>
+                        <span class="stamp-label">stopped</span>
+                      </span>
+                      <span class="tag-tool">freebuff</span>
+                      <span class="tag-sep"></span>
+                      <span class="tag-minutes">2 min</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <h3>Stitched tag</h3>
+              <p>
+                Coding tools, stated in a word, a mark and a colour. Working steps one stitch; finished
+                lands it as a check, then holds still.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="page-foot">
+        <span>Quiet Almanac pop-out preview</span>
+        <span>Array 600 · Switzer · hard offset shadows · no blur</span>
+      </footer>
+    </div>
+
+    <div class="sr-only" id="agent-live" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+      (() => {
+        const root = document.getElementById('preview-root');
+        const desk = document.getElementById('desk');
+        const deskKey = document.getElementById('desk-key');
+        const bubbleSlot = document.getElementById('bubble-slot');
+        const agentSlot = document.getElementById('agent-slot');
+        const mochiStage = document.getElementById('mochi-stage');
+        const actionNote = document.getElementById('action-note');
+        const demoBtn = document.getElementById('demo-btn');
+        const finishBtn = document.getElementById('finish-btn');
+        const reduceToggle = document.getElementById('reduce-toggle');
+        const agentLive = document.getElementById('agent-live');
+
+        const DEFAULT_NOTE = 'Bubble actions dismiss the note and say what they would do.';
+        const CLOSE_SVG =
+          '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>';
+        const MARK_SVG =
+          '<svg class="mark-check" viewBox="0 0 12 8"><path d="M1 4.5 4.2 7.5 11 1"/></svg>';
+        const MARK_HTML = `<span class="tag-mark" aria-hidden="true"><span class="mark-pip"></span><span class="mark-rail"><i></i><i></i><i></i></span><span class="mark-stitch"></span>${MARK_SVG}<span class="mark-stop"></span></span>`;
+
+        const BUBBLES = {
+          welcome: {
+            kind: 'speech',
+            text: "Hi, I'm Mochi.",
+            action: { id: 'start-focus', label: 'Start a 25-minute focus' },
+            notes: { 'start-focus': 'Start focus → begins a 25-minute block.' },
+          },
+          'focus-start': {
+            kind: 'speech',
+            text: "I'll be right here.",
+          },
+          'level-up': {
+            kind: 'speech',
+            text: "Level 7! You've earned that.",
+          },
+          'tool-alert': {
+            kind: 'speech',
+            text: 'Claude needs you.',
+          },
+          pause: {
+            kind: 'nudge',
+            kicker: 'Paused',
+            text: 'Your computer was locked, so I paused. Carry on?',
+            action: { id: 'resume-focus', label: 'Resume' },
+            notes: { 'resume-focus': 'Resume → carries on the paused block.' },
+          },
+          idle: {
+            kind: 'nudge',
+            kicker: 'Paused',
+            text: 'You went quiet for a while, so I paused. Carry on?',
+            action: { id: 'resume-focus', label: 'Resume' },
+            secondaryAction: { id: 'end-focus', label: 'End' },
+            notes: {
+              'resume-focus': 'Resume → carries on the paused block.',
+              'end-focus': 'End → closes the session.',
+            },
+          },
+          'block-complete': {
+            kind: 'nudge',
+            kicker: 'Focus',
+            text: "25 minutes. That's a good block.",
+          },
+          'break-over': {
+            kind: 'nudge',
+            kicker: 'Break',
+            text: "Break's over. Ready when you are.",
+          },
+        };
+
+        const AGENTS = {
+          starting: { state: 'starting', label: 'Antigravity', minutes: 1, stamp: 'starting' },
+          working: { state: 'working', label: 'Claude', minutes: 4, stamp: 'working' },
+          waiting: { state: 'waiting', label: 'Claude', minutes: 4, stamp: 'needs you' },
+          done: { state: 'done', label: 'Claude', minutes: 5, stamp: 'finished' },
+          failed: { state: 'failed', label: 'freebuff', minutes: 2, stamp: 'stopped' },
+        };
+
+        const AGENT_VERB = {
+          starting: 'is starting',
+          working: 'is working',
+          waiting: 'needs you',
+          done: 'has finished',
+          failed: 'stopped',
+        };
+
+        const state = {
+          bubbleKey: null,
+          agentKey: null,
+          reduced: false,
+          desk: 'dark',
+          demo: false,
+          seq: 0,
+        };
+
+        let bubbleLeaveTimer = 0;
+        let agentLeaveTimer = 0;
+        let finishClassTimer = 0;
+        let hopTimer = 0;
+
+        const exitMs = () => (state.reduced ? 120 : 220);
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        /* ---------------- bubble ---------------- */
+
+        function bubbleContentHtml(b) {
+          const top =
+            b.kind === 'nudge'
+              ? `<div class="note-top"><span class="note-kicker"><span class="kicker-rail" aria-hidden="true"></span>${b.kicker}</span></div>`
+              : '<div class="note-top"><span class="note-tag notched notch-4">Mochi</span></div>';
+          const primary = b.action
+            ? `<button class="btn-note btn-note--primary" type="button" data-action="${b.action.id}">${b.action.label}</button>`
+            : '';
+          const secondary = b.secondaryAction
+            ? `<button class="btn-note btn-note--ghost" type="button" data-action="${b.secondaryAction.id}">${b.secondaryAction.label}</button>`
+            : '';
+          return `${top}<p class="note-text">${b.text}</p><div class="note-actions">${primary}${secondary}<button class="note-close" type="button" data-close aria-label="Dismiss note">${CLOSE_SVG}</button></div>`;
+        }
+
+        function popoutHtml(b) {
+          return `<div class="popout is-entering" data-kind="${b.kind}">
+            <span class="popout-shadow notched" aria-hidden="true"></span>
+            <span class="tail-shadow" aria-hidden="true"></span>
+            <span class="tail" aria-hidden="true"></span>
+            <div class="popout-surface notched">
+              <div class="popout-content" aria-live="polite" aria-atomic="true">${bubbleContentHtml(b)}</div>
+            </div>
+          </div>`;
+        }
+
+        function wirePopout(el) {
+          el.querySelectorAll('[data-action]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const b = state.bubbleKey ? BUBBLES[state.bubbleKey] : null;
+              if (!b) return;
+              cancelSequence();
+              const id = btn.dataset.action;
+              actionNote.textContent = (b.notes && b.notes[id]) || DEFAULT_NOTE;
+              applyBubble(null);
+            });
+          });
+          const close = el.querySelector('[data-close]');
+          if (close) {
+            close.addEventListener('click', () => {
+              cancelSequence();
+              applyBubble(null);
+            });
+          }
+        }
+
+        function syncBubbleButtons() {
+          document.querySelectorAll('[data-bubble]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.bubble === state.bubbleKey));
+          });
+        }
+
+        function applyBubble(key) {
+          clearTimeout(bubbleLeaveTimer);
+          const next = key ? BUBBLES[key] : null;
+          state.bubbleKey = next ? key : null;
+          syncBubbleButtons();
+
+          const existing = bubbleSlot.querySelector('.popout');
+
+          if (!next) {
+            if (!existing) {
+              if (state.agentKey) showAgentTag();
+              return;
+            }
+            existing.classList.remove('is-entering');
+            existing.classList.add('is-leaving');
+            bubbleLeaveTimer = setTimeout(() => {
+              if (existing.parentNode) existing.remove();
+              if (!state.bubbleKey && state.agentKey) showAgentTag();
+            }, exitMs());
+            return;
+          }
+
+          /* A bubble owns the upper slot; the tag steps aside. */
+          hideAgentTag();
+
+          if (!existing) {
+            bubbleSlot.innerHTML = popoutHtml(next);
+            wirePopout(bubbleSlot.querySelector('.popout'));
+            return;
+          }
+
+          const wasLeaving = existing.classList.contains('is-leaving');
+          existing.classList.remove('is-leaving');
+          existing.dataset.kind = next.kind;
+          const content = existing.querySelector('.popout-content');
+          content.innerHTML = bubbleContentHtml(next);
+          content.classList.remove('is-swapping');
+          void content.offsetWidth;
+          content.classList.add('is-swapping');
+          wirePopout(existing);
+
+          if (wasLeaving) {
+            existing.classList.remove('is-entering');
+            void existing.offsetWidth;
+            existing.classList.add('is-entering');
+          }
+        }
+
+        /* ---------------- coding-tool tag ---------------- */
+
+        function agentTagHtml(a) {
+          return `<div class="agent-tag is-entering" data-state="${a.state}" role="img" aria-label="${a.label}, ${a.stamp}, ${a.minutes} minutes">
+            <span class="tag-shadow notched notch-4" aria-hidden="true"></span>
+            <span class="tag-surface notched notch-4">
+              <span class="tag-stamp notched notch-4">${MARK_HTML}<span class="stamp-label">${a.stamp}</span></span>
+              <span class="tag-tool">${a.label}</span>
+              <span class="tag-sep" aria-hidden="true"></span>
+              <span class="tag-minutes">${a.minutes} min</span>
+              <span class="tag-sweep" aria-hidden="true"></span>
+            </span>
+          </div>`;
+        }
+
+        function announceAgent(a) {
+          agentLive.textContent = `${a.label} ${AGENT_VERB[a.state]}, ${a.minutes} min.`;
+        }
+
+        function hideAgentTag() {
+          const el = agentSlot.querySelector('.agent-tag');
+          agentLive.textContent = '';
+          if (!el) return;
+          clearTimeout(agentLeaveTimer);
+          el.classList.remove('is-entering', 'is-finishing');
+          el.classList.add('is-leaving');
+          agentLeaveTimer = setTimeout(() => {
+            if (el.parentNode) el.remove();
+          }, exitMs());
+        }
+
+        function showAgentTag() {
+          if (!state.agentKey) return;
+          if (state.bubbleKey || bubbleSlot.querySelector('.popout')) return;
+          clearTimeout(agentLeaveTimer);
+          agentSlot.innerHTML = agentTagHtml(AGENTS[state.agentKey]);
+          announceAgent(AGENTS[state.agentKey]);
+        }
+
+        function syncAgentButtons() {
+          const active = state.agentKey || 'none';
+          document.querySelectorAll('[data-agent]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.agent === active));
+          });
+        }
+
+        function hopPet() {
+          mochiStage.classList.remove('is-celebrating');
+          void mochiStage.offsetWidth;
+          mochiStage.classList.add('is-celebrating');
+          clearTimeout(hopTimer);
+          hopTimer = setTimeout(() => mochiStage.classList.remove('is-celebrating'), 460);
+        }
+
+        function applyAgent(key) {
+          clearTimeout(agentLeaveTimer);
+          state.agentKey = key || null;
+          syncAgentButtons();
+
+          /* A bubble owns the upper slot; the tag returns once it has left. */
+          if (state.bubbleKey || bubbleSlot.querySelector('.popout')) {
+            hideAgentTag();
+            return;
+          }
+
+          if (!state.agentKey) {
+            hideAgentTag();
+            return;
+          }
+
+          const next = AGENTS[state.agentKey];
+          const existing = agentSlot.querySelector('.agent-tag');
+
+          if (!existing || existing.classList.contains('is-leaving')) {
+            if (existing) existing.remove();
+            agentSlot.innerHTML = agentTagHtml(next);
+            announceAgent(next);
+            return;
+          }
+
+          const prevState = existing.dataset.state;
+          existing.dataset.state = next.state;
+          existing.setAttribute(
+            'aria-label',
+            `${next.label}, ${next.stamp}, ${next.minutes} minutes`,
+          );
+          existing.querySelector('.stamp-label').textContent = next.stamp;
+          existing.querySelector('.tag-tool').textContent = next.label;
+          existing.querySelector('.tag-minutes').textContent = `${next.minutes} min`;
+
+          const stamp = existing.querySelector('.tag-stamp');
+          stamp.classList.remove('is-swapping');
+          void stamp.offsetWidth;
+          stamp.classList.add('is-swapping');
+          if (prevState !== next.state) announceAgent(next);
+
+          if (prevState !== next.state && prevState === 'working' && next.state === 'done') {
+            existing.classList.remove('is-finishing');
+            void existing.offsetWidth;
+            existing.classList.add('is-finishing');
+            hopPet();
+            clearTimeout(finishClassTimer);
+            finishClassTimer = setTimeout(() => existing.classList.remove('is-finishing'), 520);
+          } else if (prevState !== next.state) {
+            existing.classList.remove('is-finishing');
+          }
+        }
+
+        /* ---------------- sequences ---------------- */
+
+        function setDemoUi(running) {
+          state.demo = running;
+          demoBtn.textContent = running ? 'Stop demo' : 'Run demo';
+          demoBtn.setAttribute('aria-pressed', String(running));
+        }
+
+        function cancelSequence() {
+          state.seq += 1;
+          if (state.demo) setDemoUi(false);
+        }
+
+        async function runFinishReplay() {
+          cancelSequence();
+          const token = ++state.seq;
+          const alive = () => token === state.seq;
+          actionNote.textContent = DEFAULT_NOTE;
+
+          applyBubble(null);
+          await wait(exitMs() + 60);
+          if (!alive()) return;
+
+          applyAgent('working');
+          await wait(1500);
+          if (!alive()) return;
+
+          applyAgent('done');
+        }
+
+        async function runDemo() {
+          if (state.demo) {
+            cancelSequence();
+            return;
+          }
+          const token = ++state.seq;
+          const alive = () => token === state.seq;
+          setDemoUi(true);
+          actionNote.textContent = DEFAULT_NOTE;
+          const bubbleGap = exitMs() + 40;
+
+          applyBubble(null);
+          applyAgent(null);
+          await wait(bubbleGap + 220);
+          if (!alive()) return;
+
+          applyAgent('working');
+          await wait(2300);
+          if (!alive()) return;
+
+          applyAgent('done');
+          await wait(2400);
+          if (!alive()) return;
+
+          applyBubble('block-complete');
+          await wait(3000);
+          if (!alive()) return;
+
+          applyBubble('pause');
+          await wait(3400);
+          if (!alive()) return;
+
+          applyBubble('focus-start');
+          await wait(2600);
+          if (!alive()) return;
+
+          applyBubble(null);
+          await wait(bubbleGap);
+          if (!alive()) return;
+
+          applyAgent('waiting');
+          await wait(2300);
+          if (!alive()) return;
+
+          applyAgent(null);
+          setDemoUi(false);
+        }
+
+        /* ---------------- wiring ---------------- */
+
+        document.querySelectorAll('[data-bubble]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            cancelSequence();
+            actionNote.textContent = DEFAULT_NOTE;
+            applyBubble(btn.dataset.bubble);
+          });
+        });
+
+        document.querySelectorAll('[data-agent]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            cancelSequence();
+            actionNote.textContent = DEFAULT_NOTE;
+            const next = btn.dataset.agent === 'none' ? null : btn.dataset.agent;
+            applyAgent(next);
+            if (state.bubbleKey) applyBubble(null);
+          });
+        });
+
+        document.querySelectorAll('[data-desk-choice]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.desk = btn.dataset.deskChoice;
+            desk.dataset.desk = state.desk;
+            deskKey.textContent = state.desk === 'dark' ? 'Pine desk' : 'Paper desk';
+            document.querySelectorAll('[data-desk-choice]').forEach((other) => {
+              other.setAttribute('aria-pressed', String(other === btn));
+            });
+          });
+        });
+
+        function setReduced(value) {
+          state.reduced = value;
+          root.classList.toggle('reduced', value);
+          reduceToggle.checked = value;
+        }
+
+        reduceToggle.addEventListener('change', () => setReduced(reduceToggle.checked));
+        const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        setReduced(motionQuery.matches);
+
+        finishBtn.addEventListener('click', () => {
+          void runFinishReplay();
+        });
+
+        demoBtn.addEventListener('click', () => {
+          if (state.demo) cancelSequence();
+          else void runDemo();
+        });
+
+        /* Open on a full scene; closing the note reveals the working tag beneath. */
+        applyBubble('welcome');
+        applyAgent('working');
+      })();
+    </script>
+  </body>
+</html>

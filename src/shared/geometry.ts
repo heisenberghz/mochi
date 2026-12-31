@@ -21,9 +21,13 @@ export const SPRITE_STAGE = { width: 200, height: 220, paddingBottom: 6 } as con
  */
 export const MAX_SPRITE_DRIFT_DIP = 4;
 
-/** The speech bubble's box, in window pixels. */
+/**
+ * The pop-out's box, in window pixels. The tallest slip (two actions and two
+ * lines of copy, plus its tail and hard shadow) reaches about 134px from the
+ * top of the window, so 128px from BUBBLE_TOP keeps the whole note clickable.
+ */
 export const BUBBLE_MAX_WIDTH = 272;
-export const BUBBLE_MAX_HEIGHT = 96;
+export const BUBBLE_MAX_HEIGHT = 128;
 export const BUBBLE_TOP = 8;
 
 /**

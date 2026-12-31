@@ -34,7 +34,6 @@ import {
   IDLE_AUTO_PAUSE_SECONDS,
   AGENT_ALERT_GAP_MS,
   DEFAULT_AGENT_WATCH,
-  BUBBLE_INTERACTIVE_MARGIN_MS,
   CURSOR_WATCH_INTERVAL_MS,
   PET_SCALES,
   QUIET_MINUTE_MAX,
@@ -260,8 +259,8 @@ export class MochiController {
 
   /** Whether the cursor watcher currently believes the pointer is on the pet. */
   private cursorInside = false;
-  /** Until when the speech bubble counts as clickable, in wall-clock ms. */
-  private bubbleVisibleUntil = 0;
+  /** Whether the renderer reports a live pop-out note on screen. */
+  private bubbleActive = false;
   private cursorWatchTimer: NodeJS.Timeout | null = null;
 
   constructor(store: Store, smoke = false, smokeRecover = false) {
@@ -368,6 +367,8 @@ export class MochiController {
         if (focus.status === 'paused' && focus.pauseReason === 'recovered') {
           this.showBubble({
             id: `focus-recovered-${Date.now()}`,
+            kind: 'nudge',
+            kicker: 'Paused',
             text: 'I kept your last session. Ready to carry on?',
             durationMs: 12_000,
             action: { id: 'resume-focus', label: 'Resume' },
@@ -978,9 +979,8 @@ export class MochiController {
     // than the one that counts as "leaving", so sitting on the edge never
     // flickers the window between its two modes.
     const onPet = isInsideHitRegion(x, y, this.brain.snapshot().behavior, !this.cursorInside);
-    const bubbleLive = Date.now() < this.bubbleVisibleUntil;
     const onBubble =
-      bubbleLive &&
+      this.bubbleActive &&
       x >= BUBBLE_REGION.x &&
       x <= BUBBLE_REGION.x + BUBBLE_REGION.width &&
       y >= BUBBLE_REGION.y &&
@@ -1053,6 +1053,8 @@ export class MochiController {
     this.showBubble(
       {
         id: `focus-paused-${reason}-${Date.now()}`,
+        kind: 'nudge',
+        kicker: 'Paused',
         text:
           reason === 'lock'
             ? 'Your computer was locked, so I paused. Carry on?'
@@ -1152,6 +1154,8 @@ export class MochiController {
         this.idlePauseOffered = true;
         this.showBubble({
           id: `focus-idle-${wallNow}`,
+          kind: 'nudge',
+          kicker: 'Paused',
           text: 'You went quiet for a while, so I paused. Carry on?',
           durationMs: 12_000,
           action: { id: 'resume-focus', label: 'Resume' },
@@ -1205,6 +1209,8 @@ export class MochiController {
       this.playChime();
       this.showBubble({
         id: `work-complete-${wallNow}`,
+        kind: 'nudge',
+        kicker: 'Focus',
         text: `${Math.round(config.workMin)} minutes. That's a good block.`,
         durationMs: 6000,
       });
@@ -1230,6 +1236,8 @@ export class MochiController {
       }
       this.showBubble({
         id: `break-complete-${wallNow}`,
+        kind: 'nudge',
+        kicker: 'Break',
         text: "Break's over. Ready when you are.",
         durationMs: 5000,
       });
@@ -1282,9 +1290,6 @@ export class MochiController {
     if (!this.petWindow || !this.petWindow.isVisible()) return;
     if (unsolicited && !this.canShowUnsolicitedBubble(Date.now())) return;
     this.petWindow.webContents.send('pet:bubble', bubble);
-    // The cursor watcher keeps the bubble clickable for as long as it is on
-    // screen, plus a margin for its fade-out.
-    this.bubbleVisibleUntil = Date.now() + bubble.durationMs + BUBBLE_INTERACTIVE_MARGIN_MS;
     if (unsolicited) {
       this.lastUnsolicitedBubbleAt = Date.now();
       this.unsolicitedThisHour += 1;
@@ -1802,6 +1807,14 @@ export class MochiController {
       // During the smoke test the real mouse would make the pet flaky, so the
       // window stays click-through and only the app itself drives it.
       if (!this.smoke) this.setPetInteractive(value);
+      return { ok: true };
+    });
+
+    ipcMain.handle('window:setBubbleActive', (event, value: unknown): OkResult => {
+      if (!fromPet(event) || typeof value !== 'boolean') return { ok: false };
+      // The renderer owns the note's lifecycle (entrance, hover hold, swap and
+      // exit), so it tells the cursor watcher exactly when the note is live.
+      this.bubbleActive = value;
       return { ok: true };
     });
 

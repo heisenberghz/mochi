@@ -275,8 +275,14 @@ export interface BubbleAction {
   label: string;
 }
 
+export type BubbleKind = 'speech' | 'nudge';
+
 export interface BubbleSpec {
   id: string;
+  /** Paper note for Mochi's voice, pine slab for focus and break nudges. */
+  kind?: BubbleKind;
+  /** Small yuzu label on a nudge, such as "Paused", "Focus" or "Break". */
+  kicker?: string;
   text: string;
   /** The main thing the bubble is offering. */
   action?: BubbleAction;
@@ -311,6 +317,8 @@ export interface MochiApi {
   /** The pet reports whether reduced motion is actually in effect. */
   setReducedMotion(active: boolean): Promise<OkResult>;
   setInteractive(interactive: boolean): Promise<OkResult>;
+  /** Report whether a pop-out note is currently on screen and clickable. */
+  setBubbleActive(active: boolean): Promise<OkResult>;
   poke(): Promise<OkResult>;
   dragStart(cursor: Point): Promise<OkResult>;
   dragEnd(cursor: Point): Promise<OkResult>;

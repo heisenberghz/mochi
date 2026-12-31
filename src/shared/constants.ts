@@ -14,17 +14,22 @@ export const INTERACTIVE_EXIT_DELAY = 150;
  */
 export const CURSOR_WATCH_INTERVAL_MS = 100;
 
-/** How long after a bubble's own timer it still counts as on screen. */
-export const BUBBLE_INTERACTIVE_MARGIN_MS = 600;
-
 export const DRAG_THRESHOLD = 4;
 export const CLICK_MAX_DURATION = 400;
 
 /**
- * How long the speech bubble takes to fade out. It matches the
- * `--motion-fast` token in the stylesheet.
+ * Pop-out motion timings. Both the renderer's CSS variables and its timers
+ * read these, so what the eye sees and what the state machine counts down can
+ * never drift apart.
  */
-export const BUBBLE_EXIT_MS = 120;
+export const POPOUT_ENTER_MS = 420;
+export const POPOUT_SWAP_MS = 220;
+export const POPOUT_EXIT_MS = 220;
+export const POPOUT_REDUCED_MS = 120;
+/** How long the pointer or focus keeps a note up after it leaves. */
+export const POPOUT_DWELL_GRACE_MS = 1500;
+/** How long the working → finished stamp celebration lasts. */
+export const POPOUT_FINISH_MS = 520;
 
 /** How long the pet takes to settle after being put down. */
 export const SETTLE_DURATION_MS = 250;

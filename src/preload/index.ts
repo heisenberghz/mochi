@@ -88,6 +88,8 @@ const api: MochiApi = {
     ipcRenderer.invoke('window:setReducedMotion', active) as Promise<OkResult>,
   setInteractive: (interactive: boolean) =>
     ipcRenderer.invoke('window:setInteractive', interactive) as Promise<OkResult>,
+  setBubbleActive: (active: boolean) =>
+    ipcRenderer.invoke('window:setBubbleActive', active) as Promise<OkResult>,
   poke: () => ipcRenderer.invoke('pet:poke') as Promise<OkResult>,
   dragStart: (cursor: Point) =>
     ipcRenderer.invoke('pet:dragStart', cursor) as Promise<OkResult>,
