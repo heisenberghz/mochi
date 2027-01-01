@@ -38,7 +38,7 @@ Not a productivity dashboard — a character with a light layer of focus tooling
 
 ## Brand Commitments
 
-- **Name & character:** the app is **Mochi**, a cream blob-cat (one SVG, `assets/pet/mochi.svg`); the repo keeps the honest name **virtual_pet**. Mochi is female, calm, warm, playful on breaks, asleep when you are — the character's identity is fixed; she is not a generic mascot skin.
+- **Name & character:** the app and companion are **Mochi**, whose default look is the cream blob-cat (one SVG, `assets/pet/mochi.svg`); the repo keeps the honest name **virtual_pet**. The six looks are cosmetic costumes for the same companion — switching look changes only the sprite; behaviour, voice, and privacy stay the same. Mochi is calm, warm, playful on breaks, asleep when you are.
 - **Voice:** quiet, warm, and sure; short authored bubble copy (≤ 80 chars, deterministic, never AI-generated, never developer jargon — AC-08, FR §9). Celebratory copy is a punctuation mark ("25 minutes. That's a good block."), never praise inflation; absence is rendered openly and without judgment ("A quiet week. Want to try a 10-minute block?").
 - **Look world:** craft-and-come-calm; plain classic Mochi, no shop, no currency, no pressure UI.
 
